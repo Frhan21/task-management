@@ -1,0 +1,195 @@
+// Skema database kanonis — Task Management
+// Selaras dengan: docs/PRD.md, docs/IMPLEMENTATION-PLAN.md, docs/ARCHITECTURE.md
+// Dialek: PostgreSQL 16. Sumber Prisma: prisma/schema.prisma
+
+Enum task_status {
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+}
+
+Enum task_priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+Enum project_member_role {
+  OWNER
+  MEMBER
+}
+
+// ---------- Autentikasi & otorisasi ----------
+
+Table roles {
+  id uuid pk
+  name string [not null, unique]
+  description string
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table permissions {
+  id uuid pk
+  name string [not null, unique]
+  description string
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+// Pivot many-to-many roles <-> permissions.
+// Menggantikan array `permissions_id string[]` pada DBML awal (array string tidak relasional).
+Table role_permissions {
+  role_id uuid [not null]
+  permission_id uuid [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (role_id, permission_id) [pk]
+    permission_id
+  }
+}
+
+Table users {
+  id uuid pk
+  role_id uuid [not null]
+  email string [not null, unique]
+  username string [not null, unique]
+  // Nullable: akun yang hanya masuk lewat OAuth tidak punya password.
+  password_hash string
+  name string [not null]
+  avatar_url string
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    role_id
+  }
+}
+
+// Link akun OAuth (Google / GitHub) ke user.
+Table accounts {
+  id uuid pk
+  user_id uuid [not null]
+  provider string [not null] // google | github
+  provider_account_id string [not null]
+  type string [not null] // oauth
+  access_token text
+  refresh_token text
+  expires_at timestamptz
+  token_type string
+  scope string
+  id_token text
+  session_state string
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (provider, provider_account_id) [unique]
+    user_id
+  }
+}
+
+Table refresh_token {
+  id uuid pk
+  user_id uuid [not null]
+  token_hash string [not null, unique]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id
+  }
+}
+
+// ---------- Project & member ----------
+
+Table projects {
+  id uuid pk
+  owner_id uuid [not null]
+  name string [not null]
+  description text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    owner_id
+  }
+}
+
+Table project_members {
+  id uuid pk
+  project_id uuid [not null]
+  user_id uuid [not null]
+  role project_member_role [not null, default: 'MEMBER']
+  joined_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (project_id, user_id) [unique]
+    user_id
+  }
+}
+
+// ---------- Task ----------
+
+Table tasks {
+  id uuid pk
+  project_id uuid [not null]
+  created_by uuid [not null]
+  assignee_id uuid
+  title string [not null]
+  description text
+  status task_status [not null, default: 'TODO']
+  priority task_priority [not null, default: 'MEDIUM']
+  due_date date
+  // Urutan kartu dalam kolom kanban.
+  sort_order int [not null, default: 0]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (project_id, status)
+    (project_id, sort_order)
+    assignee_id
+    created_by
+  }
+}
+
+// Attachment task disimpan di Cloudinary; tabel ini hanya menyimpan metadata.
+// Satu task bisa punya banyak attachment (satu per file).
+Table attachments {
+  id uuid pk
+  task_id uuid [not null]
+  uploaded_by uuid [not null]
+  provider string [not null, default: 'cloudinary']
+  public_id string [not null]
+  url string [not null]
+  mime_type string [not null]
+  size_bytes int [not null]
+  original_name string [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    task_id
+    uploaded_by
+  }
+}
+
+// ---------- Relasi ----------
+
+Ref: role_permissions.role_id > roles.id [delete: cascade]
+Ref: role_permissions.permission_id > permissions.id [delete: cascade]
+Ref: users.role_id > roles.id
+Ref: accounts.user_id > users.id [delete: cascade]
+Ref: refresh_token.user_id > users.id [delete: cascade]
+Ref: projects.owner_id > users.id
+Ref: project_members.project_id > projects.id [delete: cascade]
+Ref: project_members.user_id > users.id [delete: cascade]
+Ref: tasks.project_id > projects.id [delete: cascade]
+Ref: tasks.created_by > users.id
+Ref: tasks.assignee_id > users.id
+Ref: attachments.task_id > tasks.id [delete: cascade]
+Ref: attachments.uploaded_by > users.id

@@ -1,0 +1,67 @@
+// VERSI LAMA (v1) — disimpan sebagai riwayat desain, tidak dipakai aplikasi.
+// Skema kanonis: docs/database/SCHEMA.dbml
+// Perubahan dari v1: projects.task_id dihapus, array permissions_id diganti pivot
+// role_permissions, ditambahkan accounts/project_members/attachments, email unik pada users,
+// due_date + priority + created_by pada tasks, revokes_at → revoked_at.
+
+Table users { 
+  id uuid pk 
+  role_id uuid [not null]
+  username string [not null]
+  password_hash string [not null]
+  name string [not null]
+  created_at timestampz [default: 'now()', not null]
+  updated_at timestampz [default: 'now()', not null]
+}
+
+Table projects {
+  id uuid pk 
+  user_id uuid [not null]
+  task_id uuid [not null]
+  name string [not null]
+  created_at timestampz [not null, default: "now()"]
+  updated_at timestampz [not null, default: "now()"]
+}
+
+Table roles {
+  id uuid pk 
+  name string [not null]
+  permissions_id string[] [not null]
+  created_at timestampz [not null, default: "now()"]
+  updated_at timestampz [not null, default: "now()"]
+}
+
+Table permissions { 
+  id uuid pk 
+  name string [not null]
+  created_at timestampz [not null, default: "now()"]
+  updated_at timestampz [not null, default: "now()"]
+}
+
+Table refresh_token {
+  id uuid pk 
+  user_id uuid [not null]
+  token_hash string [not null]
+  expires_at timestampz [not null] 
+  revokes_at timestampz [not null]
+  created_at timestampz [not null]
+  updated_at timestampz [not null]
+}
+
+Table tasks {
+  id uuid pk 
+  project_id uuid [not null]
+  assignee_id uuid
+  name string 
+  description text 
+  status string
+  attachment file
+  created_at timestampz [not null, default: "now()"]
+  updated_at timestampz [not null, default: "now()"]
+}
+
+Ref: tasks.project_id > projects.id
+Ref: projects.user_id > users.id
+Ref: users.role_id > roles.id
+Ref: roles.permissions_id > permissions.id
+Ref: refresh_token.user_id > users.id
