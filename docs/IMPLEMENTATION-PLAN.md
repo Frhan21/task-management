@@ -36,7 +36,7 @@ Fase P1–P4 adalah fondasi; P5 bisa berjalan paralel dengan P3/P4.
 | typescript       | 5.x    | `strict: true`                           |
 | tailwindcss      | 4.x    | CSS-first config                         |
 | zod              | 4.x    | satu schema untuk form & API             |
-| prisma           | 7.x    | generator `prisma-client` + adapter-pg   |
+| prisma           | 7.10.1  | **stabil** — generator `prisma-client` + `@prisma/adapter-pg`. Dist-tag `latest` sekarang menunjuk 8.x RC, jadi versi **di-pin eksplisit**; jangan pakai `bun add prisma` tanpa versi |
 | next-auth        | 5.x    | beta line v5                             |
 | @tanstack/react-query | 5.x |                                          |
 | @tanstack/react-table  | 8.x | **pin v8**, jangan v9 alpha              |
@@ -46,11 +46,11 @@ Fase P1–P4 adalah fondasi; P5 bisa berjalan paralel dengan P3/P4.
 
 ## 4. Struktur Folder
 
-Lihat `docs/ARCHITECTURE.md §4` (canonical).
+Lihat `docs/ARCHITECTURE.md` (canonical).
 
 ## 5. Desain Auth
 
-Ringkas: lihat `docs/ARCHITECTURE.md §7`. Titik implementasi:
+Ringkas: lihat `docs/ARCHITECTURE.md`. Titik implementasi:
 
 - `src/server/auth.config.ts` — konfigurasi Auth.js tanpa adapter (dipakai `proxy.ts`).
 - `src/server/auth.ts` — konfigurasi penuh + adapter Prisma + callback sign-in yang menangani

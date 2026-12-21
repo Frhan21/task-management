@@ -57,7 +57,7 @@ Berhenti dan minta persetujuan. Sebutkan command persisnya, branch tujuan, dan i
 - **Validasi/Form**: Zod 4 + react-hook-form (satu schema untuk form & API)
 - **Data fetching**: halaman publik = Server Component + service; dashboard = axios + TanStack Query + TanStack Table v8 (pagination server-side)
 - **Auth**: NextAuth/Auth.js v5 (Credentials + Google + GitHub), Prisma adapter, JWT di cookie httpOnly
-- **DB**: Prisma ORM 7 (generator `prisma-client` + `@prisma/adapter-pg`) + PostgreSQL
+- **DB**: Prisma ORM 7.10.1 (stabil, di-pin eksplisit — dist-tag `latest` menunjuk 8.x RC; generator `prisma-client` + `@prisma/adapter-pg`) + PostgreSQL
 - **Media**: Cloudinary (lampiran task, foto profil)
 - **Testing**: Vitest + React Testing Library + Playwright (axe untuk a11y)
 - **Deploy**: Vercel + GitHub Actions · **Tooling**: ESLint 9 flat, Prettier, Husky, commitlint, Commitizen

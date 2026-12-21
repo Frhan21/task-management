@@ -19,7 +19,7 @@ Dokumen arsitektur sistem. Versi: 1.0 · Terakhir diperbarui: 2026-06-01
 | Validasi   | Zod 4 + react-hook-form                                                              |
 | Data client| axios + TanStack Query v5 + TanStack Table v8 (pagination server-side)               |
 | Auth       | Auth.js v5 (NextAuth) — Credentials + Google + GitHub, JWT strategy, Prisma adapter   |
-| DB         | PostgreSQL 16 + Prisma 7 (`prisma-client` generator, `@prisma/adapter-pg`)           |
+| DB         | PostgreSQL 16 + Prisma 7.10.1 (stabil, di-pin) — `prisma-client` generator, `@prisma/adapter-pg` |
 | Media      | Cloudinary (lampiran task, foto profil)                                             |
 | Testing    | Vitest + React Testing Library + Playwright (+ axe untuk a11y)                       |
 | Deploy     | Vercel + GitHub Actions                                                              |

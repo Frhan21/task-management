@@ -57,6 +57,8 @@ Catatan: komponen UI yang terpasang — button, input, textarea, label, select, 
 - [ ] `prisma/seed.ts`: role Admin/Member + permission + 2 user demo + 1 project + 6 task
 - [ ] Seed idempotent (aman dijalankan ulang)
 
+Catatan: Prisma **di-pin ke 7.10.1** (stabil). `prisma.config.ts` sudah ada di root — Prisma 7 tidak memuat `.env` otomatis, jadi jangan dihapus baris `import "dotenv/config"`. Dist-tag `latest` Prisma menunjuk 8.x RC; jangan `bun add prisma` tanpa versi.
+
 ### P2 — Auth credentials
 
 - [ ] `src/server/auth.ts` (Auth.js v5) + `src/server/auth.config.ts` (tanpa adapter)
