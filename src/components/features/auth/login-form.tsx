@@ -11,11 +11,20 @@ import { FormField } from "@/components/features/auth/form-field";
 import { AuthFormFrame } from "@/components/features/auth/auth-form-frame";
 import { loginSchema, type LoginInput } from "@/lib/validation/auth";
 
+// Pesan error OAuth dari query ?error=<kode> (Auth.js redirect ke /login).
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  OAuthAccountNotLinked:
+    "Email ini sudah terdaftar dengan metode lain. Masuk dengan email/password terlebih dahulu.",
+  AccessDenied: "Email dari penyedia tidak terverifikasi — login ditolak.",
+};
+
 export function LoginForm({
   callbackUrl,
+  oauthError,
   onSwitch,
 }: {
   callbackUrl: string;
+  oauthError?: string | null;
   onSwitch: () => void;
 }) {
   const router = useRouter();
@@ -45,12 +54,19 @@ export function LoginForm({
     router.refresh();
   };
 
+  const alertError =
+    formError ??
+    (oauthError
+      ? (OAUTH_ERROR_MESSAGES[oauthError] ?? "Login dengan penyedia gagal. Coba lagi.")
+      : null);
+
   return (
     <AuthFormFrame
       title="Masuk"
       switchPrompt="Belum punya akun?"
       switchLabel="Daftar di sini"
       onSwitch={onSwitch}
+      callbackUrl={callbackUrl}
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-3.5">
         <FormField id="email" label="Email" error={errors.email?.message}>
@@ -77,12 +93,12 @@ export function LoginForm({
           />
         </FormField>
 
-        {formError ? (
+        {alertError ? (
           <p
             role="alert"
             className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive"
           >
-            {formError}
+            {alertError}
           </p>
         ) : null}
 

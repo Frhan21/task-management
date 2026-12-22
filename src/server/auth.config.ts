@@ -1,13 +1,21 @@
 import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import GitHub from "next-auth/providers/github";
+import Google from "next-auth/providers/google";
 import { loginSchema } from "@/lib/validation/auth";
+import { findUserById } from "@/server/repositories/user-repository";
 import { authorizeCredentials } from "@/server/services/auth-service";
+import {
+  issueRefreshToken,
+  revokeRefreshToken,
+  rotateRefreshToken,
+} from "@/server/services/refresh-token-service";
 
-// Config dasar Auth.js v5. Dipakai bersama auth.ts (full) dan proxy.ts — proxy
-// di Next 16 berjalan Node runtime, jadi import service di sini aman.
+// Config dasar Auth.js v5. Dipakai bersama auth.ts (full + adapter) dan proxy.ts —
+// proxy di Next 16 berjalan Node runtime, jadi import service di sini aman.
 export const authConfig = {
   pages: { signIn: "/login" },
-  session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 }, // 7 hari (keputusan D5)
+  session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 }, // amplop cookie 7 hari (D5)
   providers: [
     Credentials({
       credentials: {
@@ -24,18 +32,89 @@ export const authConfig = {
         }
       },
     }),
+    Google({
+      // Penautan via email hanya aman karena signIn callback menolak profil
+      // dengan email_verified=false sebelum linking dieksekusi.
+      allowDangerousEmailAccountLinking: true,
+    }),
+    GitHub({
+      allowDangerousEmailAccountLinking: true,
+      // Bawaan GitHub memakai email publik tanpa cek verifikasi — pakai endpoint
+      // /user/emails agar flag verified ikut ke signIn callback.
+      userinfo: {
+        url: "https://api.github.com/user",
+        async request({ tokens }: { tokens: { access_token?: string } }) {
+          if (!tokens.access_token) throw new Error("Token akses GitHub tidak tersedia.");
+          const headers = {
+            Authorization: `Bearer ${tokens.access_token}`,
+            "User-Agent": "task-management",
+          };
+          const profile = (await fetch("https://api.github.com/user", { headers }).then((res) => {
+            if (!res.ok) throw new Error("Gagal mengambil profil GitHub.");
+            return res.json() as Promise<Record<string, unknown>>;
+          })) as { email?: string | null; email_verified?: boolean };
+          const emails = await fetch("https://api.github.com/user/emails", { headers })
+            .then((res) => (res.ok ? (res.json() as Promise<unknown>) : []))
+            .catch(() => [] as unknown);
+          const list = Array.isArray(emails)
+            ? (emails as Array<{ email: string; primary: boolean; verified: boolean }>)
+            : [];
+          const primary = list.find((e) => e.primary && e.verified) ?? list.find((e) => e.verified);
+          profile.email = primary?.email ?? null;
+          profile.email_verified = Boolean(primary);
+          return profile;
+        },
+      },
+    }),
   ],
+  events: {
+    // Logout: action signout memanggil event ini dengan token JWT (strategi jwt) —
+    // raw refresh token di dalam JWE dicabut di sini (acceptance criteria logout).
+    async signOut(message) {
+      const token = "token" in message ? message.token : null;
+      if (token?.rfg) await revokeRefreshToken(token.rfg);
+    },
+  },
   callbacks: {
-    jwt({ token, user }) {
+    async signIn({ account, profile }) {
+      if (!account) return true; // credentials
+      // Email harus terverifikasi provider sebelum boleh ditautkan via email.
+      const verified = (profile as { email_verified?: boolean } | null)?.email_verified;
+      if (account.provider === "google" || account.provider === "github") {
+        return verified === true;
+      }
+      return true;
+    },
+    jwt: async ({ token, user }) => {
       if (user) {
-        token.id = user.id;
-        token.role = user.role;
+        // Sign-in (credentials maupun OAuth): simpan id+role, lalu terbitkan refresh token.
+        const dbUser = user.id ? await findUserById(user.id) : null;
+        if (dbUser) {
+          token.id = dbUser.id;
+          token.role = dbUser.role.name;
+          const issued = await issueRefreshToken(dbUser.id);
+          token.rfg = issued.raw;
+          token.rfe = Math.floor(issued.sessionExpiresAt.getTime() / 1000);
+        }
+        return token;
+      }
+      // Sesi lama P2 (tanpa refresh token): biarkan sampai cookie habis.
+      if (!token.rfe || !token.rfg) return token;
+      if (Date.now() < token.rfe * 1000) return token;
+      try {
+        const rotated = await rotateRefreshToken(token.id ?? "", token.rfg);
+        if (!rotated) return token; // dalam grace — tanpa error
+        token.rfg = rotated.raw;
+        token.rfe = Math.floor(rotated.sessionExpiresAt.getTime() / 1000);
+      } catch {
+        token.err = "SessionExpired";
       }
       return token;
     },
     session({ session, token }) {
       if (token.id) session.user.id = token.id;
       if (token.role) session.user.role = token.role;
+      if (token.err) session.err = token.err;
       return session;
     },
   },

@@ -74,6 +74,7 @@ export function RegisterForm({
       switchPrompt="Sudah punya akun?"
       switchLabel="Masuk di sini"
       onSwitch={onSwitch}
+      callbackUrl={callbackUrl}
     >
       <form
         onSubmit={handleSubmit(onSubmit)}

@@ -11,7 +11,9 @@ const PROTECTED_PATHS = ["/dashboard", "/projects", "/settings"];
 
 export const proxy = auth((request: NextAuthRequest) => {
   const { pathname } = request.nextUrl;
-  const isLoggedIn = Boolean(request.auth);
+  // request.auth = payload JWT pada strategi jwt — err menandai sesi mati.
+  const token = request.auth as { err?: string } | null;
+  const isLoggedIn = Boolean(token && !token.err);
 
   if (pathname === "/login" || pathname === "/register") {
     if (isLoggedIn) return NextResponse.redirect(new URL("/dashboard", request.url));

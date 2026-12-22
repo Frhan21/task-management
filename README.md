@@ -148,7 +148,13 @@ Struktur saat ini + folder target yang menyusul pada fase P1–P11:
 │   │   ├── validation/            # [P2+] schema Zod
 │   │   └── cloudinary.ts          # [P8] upload lampiran
 │   └── proxy.ts                   # [P2] proteksi route (Next 16)
-├── e2e/, vitest.config.mts, playwright.config.ts
+├── tests/
+│   ├── setup.ts                   # setup Vitest + cleanup Testing Library
+│   ├── unit/                      # unit test tanpa DB
+│   ├── integration/               # integrasi service/repository + DB dev
+│   └── components/                # React Testing Library
+├── vitest.config.mts              # include tests/ dan setup tests/setup.ts
+├── playwright.config.ts           # testDir e2e/
 ├── AGENTS.md                      # aturan kerja agent
 └── .env.example
 ```
@@ -199,7 +205,7 @@ Lihat [`.env.example`](.env.example). Isi `.env.local` (tidak di-commit):
 | `bun run start` | Menjalankan hasil build |
 | `bun run lint` | ESLint |
 | `bun run typecheck` | `tsc --noEmit` |
-| `bun run test` | Vitest (unit + integrasi) |
+| `bun run test` | Vitest (unit + integrasi + komponen) |
 | `bun run test:e2e` | Playwright (chromium; dev server otomatis dijalankan) |
 | `bun run format` / `format:check` | Prettier (write / check) |
 | `bunx prisma generate` | Regenerate Prisma Client |

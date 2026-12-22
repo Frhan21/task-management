@@ -67,6 +67,7 @@ src/
 │       ├── projects/route.ts
 │       ├── projects/[projectId]/route.ts
 │       ├── projects/[projectId]/members/route.ts
+│       ├── projects/[projectId]/members/[userId]/route.ts
 │       ├── projects/[projectId]/tasks/route.ts
 │       ├── tasks/[taskId]/route.ts
 │       ├── tasks/[taskId]/status/route.ts
@@ -80,6 +81,7 @@ src/
 │   ├── db.ts          # Prisma client + adapter
 │   ├── auth.ts        # Auth.js config
 │   ├── auth.config.ts # config yang dipakai proxy.ts (tanpa adapter)
+│   ├── session.ts     # requireActor(): sesi + role/permission terbaru dari DB
 │   ├── services/      # aturan bisnis + otorisasi
 │   ├── repositories/  # query Prisma
 │   └── dto/           # proyeksi data keluar
@@ -90,6 +92,20 @@ src/
 ├── proxy.ts           # proteksi route (Next 16: middleware.ts → proxy.ts)
 └── types/
 ```
+
+Test dipisahkan dari kode aplikasi agar `src/` hanya berisi kode produksi:
+
+```
+tests/
+├── setup.ts           # env test + cleanup React Testing Library
+├── unit/              # logic/service dengan dependency palsu, tanpa DB
+├── integration/       # service/repository + DB dev; data berprefix test_
+└── components/        # React Testing Library + jsdom
+e2e/                   # Playwright; tidak dijalankan oleh Vitest
+```
+
+Vitest hanya membaca `tests/**/*.{test,spec}.{ts,tsx}` melalui `vitest.config.mts`.
+Import test tetap memakai alias `@/` agar perpindahan file tidak mengubah referensi kode.
 
 ## 5. Model Data (ERD ringkas)
 

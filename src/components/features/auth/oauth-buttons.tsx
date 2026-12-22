@@ -1,6 +1,7 @@
 "use client";
 
-// Tombol OAuth: tampil di desain, disabled sampai P3 mengonfigurasi provider.
+// Tombol OAuth aktif (P3): signIn diarahkan ke callbackUrl yang sedang aktif.
+import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 
 // Marka brand digambar sendiri: lucide-react tidak lagi menyediakan ikon brand.
@@ -35,7 +36,7 @@ function GithubMark() {
   );
 }
 
-export function OAuthButtons() {
+export function OAuthButtons({ callbackUrl }: { callbackUrl: string }) {
   return (
     <div className="@container" role="group" aria-label="Masuk dengan penyedia lain">
       <div className="grid gap-2 @min-[17rem]:grid-cols-2">
@@ -43,8 +44,8 @@ export function OAuthButtons() {
           type="button"
           variant="outline"
           size="lg"
-          disabled
           aria-label="Lanjut dengan Google"
+          onClick={() => void signIn("google", { callbackUrl })}
         >
           <GoogleMark />
           Google
@@ -53,14 +54,13 @@ export function OAuthButtons() {
           type="button"
           variant="outline"
           size="lg"
-          disabled
           aria-label="Lanjut dengan GitHub"
+          onClick={() => void signIn("github", { callbackUrl })}
         >
           <GithubMark />
           GitHub
         </Button>
       </div>
-      <p className="mt-1.5 text-center text-xs text-muted-foreground">Segera hadir</p>
     </div>
   );
 }

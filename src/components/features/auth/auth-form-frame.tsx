@@ -6,12 +6,14 @@ export function AuthFormFrame({
   switchPrompt,
   switchLabel,
   onSwitch,
+  callbackUrl,
   children,
 }: {
   title: string;
   switchPrompt: string;
   switchLabel: string;
   onSwitch: () => void;
+  callbackUrl: string;
   children: ReactNode;
 }) {
   return (
@@ -44,7 +46,7 @@ export function AuthFormFrame({
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <OAuthButtons />
+      <OAuthButtons callbackUrl={callbackUrl} />
     </div>
   );
 }

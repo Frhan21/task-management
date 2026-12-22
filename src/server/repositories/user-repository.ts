@@ -1,9 +1,20 @@
 import { prisma } from "@/server/db";
 
-// Repository hanya tahu Prisma — tidak tahu HTTP/session (ARCHITECTURE §3.3).
+// Repository hanya tahu Prisma — tidak tahu HTTP/session (ARCHITECTURE).
 
 export async function findUserByEmail(email: string) {
   return prisma.user.findUnique({ where: { email }, include: { role: true } });
+}
+
+export async function findUserById(id: string) {
+  return prisma.user.findUnique({ where: { id }, include: { role: true } });
+}
+
+export async function findUserWithPermissions(id: string) {
+  return prisma.user.findUnique({
+    where: { id },
+    include: { role: { include: { permissions: { include: { permission: true } } } } },
+  });
 }
 
 export async function findUserByUsername(username: string) {

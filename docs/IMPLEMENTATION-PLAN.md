@@ -52,9 +52,19 @@ Lihat `docs/ARCHITECTURE.md` (canonical).
 
 Ringkas: lihat `docs/ARCHITECTURE.md`. Titik implementasi:
 
-- `src/server/auth.config.ts` — konfigurasi Auth.js tanpa adapter (dipakai `proxy.ts`).
-- `src/server/auth.ts` — konfigurasi penuh + adapter Prisma + callback sign-in yang menangani
-  pembuatan akun OAuth pertama.
+- `src/server/auth.config.ts` — konfigurasi Auth.js (dipakai `proxy.ts`): providers, callback
+  jwt/session, callback `signIn` yang menolak email provider tidak terverifikasi, event
+  `signOut` yang mencabut refresh token.
+- `src/server/auth.ts` — konfigurasi penuh + **adapter kustom** `src/server/auth-adapter.ts`
+  (bukan `@auth/prisma-adapter`: skema kita tak punya model Session/VerificationToken dan User
+  wajib `roleId`+`username`).
+- Sesi (D13): cookie JWT 7 hari sebagai amplop; sesi aktif terbatas idle 15 menit (`rfe` di
+  token). Rotasi refresh token di `refresh-token-service.ts` — hash SHA-256 di tabel
+  `refresh_token`, grace rotasi 30s, replay di luar grace mencabut semua token user. Berlaku
+  untuk semua jalur login (Credentials, Google, GitHub).
+- Linking via email (`allowDangerousEmailAccountLinking`) hanya aktif karena `signIn` callback
+  menolak profil dengan email tidak terverifikasi; GitHub dioverride memakai `/user/emails`
+  (email primary + flag `verified`). Token akses/refresh provider tidak disimpan di `accounts`.
 - `src/lib/validation/auth.ts` — `registerSchema`, `loginSchema`.
 - Password hashing: bcrypt cost 12 (bcryptjs) di `src/server/services/auth-service.ts`.
 - `AUTH_SECRET` wajib ada di `.env.local` (lihat `.env.example`).
@@ -93,9 +103,9 @@ Checklist ini yang dipakai saat review / demo. Setiap poin harus ter-cover test 
 - [ ] Register dengan email/username duplikat → 409 + pesan jelas.
 - [ ] Login dengan kredensial salah → 401, tidak membocorkan apakah email terdaftar.
 - [ ] Login Google & GitHub berhasil → sesi cookie httpOnly terbentuk.
-- [ ] OAuth dengan email baru → user + `accounts` otomatis dibuat, tidak duplikat.
-- [ ] OAuth dengan email yang sudah ada → memakai user yang sama (tidak creates duplikat).
-- [ ] Logout → cookie dihapus, `refresh_token` dicabut (`revoked_at` terisi).
+- [x] OAuth dengan email baru → user + `accounts` otomatis dibuat, tidak duplikat.
+- [x] OAuth dengan email yang sudah ada → memakai user yang sama (tidak creates duplikat).
+- [x] Logout → cookie dihapus, `refresh_token` dicabut (`revoked_at` terisi).
 - [ ] Akses halaman tanpa sesi → redirect `/login`.
 
 ### Role & permission
@@ -106,9 +116,9 @@ Checklist ini yang dipakai saat review / demo. Setiap poin harus ter-cover test 
 
 ### Project
 
-- [ ] Buat project → project muncul di daftar, owner otomatis jadi anggota role `OWNER`.
-- [ ] Tambah anggota via email terdaftar → anggota bisa membuka project.
-- [ ] Hapus anggota → anggota lama tidak bisa lagi membuka task.
+- [x] Buat project → project muncul di daftar, owner otomatis jadi anggota role `OWNER`.
+- [x] Tambah anggota via email terdaftar → anggota bisa membuka project.
+- [x] Hapus anggota → anggota lama tidak bisa lagi membuka project.
 - [ ] Hapus project → task & attachment ikut terhapus (cascade) dan file dihapus dari Cloudinary.
 
 ### Task
@@ -153,6 +163,9 @@ Checklist ini yang dipakai saat review / demo. Setiap poin harus ter-cover test 
 | Komponen      | Form task, card, board, state kosong                         | RTL                 |
 | E2E           | Register → login → buat project → buat task → upload → status | Playwright        |
 | A11y          | Halaman utama & form                                         | axe via Playwright  |
+
+Test disimpan terpisah dari kode produksi: `tests/unit`, `tests/integration`, dan `tests/components`.
+Playwright tetap berada di `e2e`; setup Vitest berada di `tests/setup.ts`.
 
 Seed data untuk test dibuat oleh `prisma/seed.ts` (fixture terpisah untuk test).
 

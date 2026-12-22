@@ -22,10 +22,10 @@ Rencana lengkap: [`IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md) · Acceptanc
 | P0 | Inisialisasi repo & tooling | ✅ | shadcn/ui, ESLint 9 flat, Prettier, Husky, commitlint, script `typecheck` |
 | P1 | Prisma schema + migrasi + seed | ✅ | `prisma.config.ts` (rename dari `prisma7.config.ts`, muat `.env.local`), migration `20261221170837_init`, seed idempotent (terverifikasi 2x) |
 | P2 | Auth.js v5 + Credentials + Prisma adapter | ✅ | Backend + UI selesai: register 201/409/401, proxy redirect, halaman `/login` & `/register` (design system v2 "Buku Kerja Tim"), 23 test hijau |
-| P3 | OAuth Google/GitHub + tabel `accounts` | ⬜ | Akun baru otomatis dibuat saat email belum terdaftar |
-| P4 | RBAC: roles, permissions, pivot | ⬜ | `requireAdmin()`, `requireMember()`, route `/settings` |
+| P3 | OAuth Google/GitHub + tabel `accounts` + refresh token | ✅ | Adapter kustom (bukan `@auth/prisma-adapter`), email terverifikasi → linking, sesi idle 15 mnt + rotasi refresh token; 46 test hijau |
+| P4 | RBAC: roles, permissions, pivot | 🟡 | `requireActor()` + policy permission/project selesai untuk project; route `/settings` dan manajemen user belum |
 | P5 | Layout app: sidebar, topbar, tema | 🟡 | Token, tipografi, dark mode, dan komponen dasar siap (design system v2). `Shell`/sidebar/topbar belum dibuat — baru halaman auth yang memakai palet baru |
-| P6 | CRUD project + anggota | ⬜ | Owner otomatis jadi anggota role `OWNER` |
+| P6 | CRUD project + anggota | 🟡 | Service + API + otorisasi selesai; halaman UI dan pembersihan Cloudinary belum |
 | P7 | CRUD task + board kanban | ⬜ | 4 kolom status, drag-and-drop + fallback keyboard |
 | P8 | Lampiran file (Cloudinary) | ⬜ | Maks 2 MB, tipe PDF/PNG/JPG/DOCX |
 | P9 | Filter, pencarian, dashboard | ⬜ | Server-side filtering & pagination |
@@ -78,19 +78,29 @@ data test prefix `test_` + cleanup `afterAll`. Halaman auth memakai design syste
 
 ### P3 — OAuth
 
-- [ ] Provider Google & GitHub terdaftar di console + callback URL
-- [ ] Callback sign-in: cari `accounts` → fallback cari user by email → buat user bila baru
-- [ ] Tabel `accounts` terisi dengan benar, tanpa duplikat
-- [ ] Link ke user yang email-nya sudah ada
-- [ ] Test: OAuth dengan email baru & email existing
+- [x] Provider Google & GitHub terdaftar di console + callback URL
+- [x] Callback sign-in: cari `accounts` → fallback cari user by email → buat user bila baru
+- [x] Tabel `accounts` terisi dengan benar, tanpa duplikat
+- [x] Link ke user yang email-nya sudah ada
+- [x] Test: OAuth dengan email baru & email existing
+
+Catatan: rincian di `docs/issue/oauth-login/spec.md`. Adapter **kustom** `src/server/auth-adapter.ts`
+menggantikan `@auth/prisma-adapter` (dep dilepas) — skema kita tak punya model Session/
+VerificationToken dan User wajib `roleId`+`username`. Linking via email hanya dengan
+`email_verified` dari provider (Google profile, GitHub dioverride ke `/user/emails`).
+Token akses/refresh provider TIDAK disimpan di `accounts` (tidak dipakai v1). Sesi baru (D13):
+idle 15 menit + rotasi refresh token hash SHA-256 (grace 30s; replay di luar grace mencabut semua
+token user); logout mencabut lewat `events.signOut` — kriteria §7 "logout → refresh_token dicabut"
+kini berlaku. Smoke manual login Google/GitHub menyusul (butuh kredensial console dev di `.env.local`).
+GitHub produksi butuh OAuth App terpisah (callback hanya satu per app).
 
 ### P4 — RBAC
 
-- [ ] Permission seed (dipakai role Admin & Member)
-- [ ] Guard `requireAdmin()`, `requireMember()`, `requireProjectMember()`
-- [ ] Otorisasi ditegakkan di service, bukan hanya UI
+- [x] Permission seed (dipakai role Admin & Member)
+- [x] Guard `requireActor()`, `assertPermission()`, `assertProjectAccess()` untuk project
+- [x] Otorisasi ditegakkan di service, bukan hanya UI
 - [ ] Route `/settings` (kelola user) — hanya Admin
-- [ ] Test: request langsung ke API ditolak (403) bagi non-Admin
+- [ ] Test: request langsung ke API `/settings` ditolak (403) bagi non-Admin
 
 ### P5 — Layout & design system
 
@@ -103,12 +113,13 @@ data test prefix `test_` + cleanup `afterAll`. Halaman auth memakai design syste
 
 ### P6 — Project & anggota
 
-- [ ] `GET/POST /api/v1/projects`
-- [ ] `GET/PATCH/DELETE /api/v1/projects/{projectId}`
-- [ ] `POST/DELETE .../members` — validasi email terdaftar
+- [x] `GET/POST /api/v1/projects`
+- [x] `GET/PATCH/DELETE /api/v1/projects/{projectId}`
+- [x] `POST/DELETE .../members` — validasi email terdaftar
 - [ ] Halaman daftar project & detail project
-- [ ] Owner otomatis jadi anggota `OWNER`
-- [ ] Hapus project → cascade task/anggota + file Cloudinary dihapus
+- [x] Owner otomatis jadi anggota `OWNER`
+- [x] Hapus project → cascade task/anggota di DB
+- [ ] Hapus file Cloudinary saat hapus project (P8)
 
 ### P7 — Task & board kanban
 

@@ -44,8 +44,8 @@ export class ForbiddenError extends AppError {
 }
 
 export class NotFoundError extends AppError {
-  constructor(message = "Resource tidak ditemukan.") {
-    super("NOT_FOUND", 404, message);
+  constructor(message = "Resource tidak ditemukan.", fields?: Record<string, string>) {
+    super("NOT_FOUND", 404, message, fields);
     this.name = "NotFoundError";
   }
 }

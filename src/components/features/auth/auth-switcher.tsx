@@ -8,10 +8,17 @@ export type AuthMode = "login" | "register";
 type Direction = "forward" | "back";
 const AUTH_EXIT_MS = 160;
 
-function readCallbackUrl() {
-  if (typeof window === "undefined") return "/dashboard";
-  const raw = new URLSearchParams(window.location.search).get("callbackUrl");
-  return raw && raw.startsWith("/") ? raw : "/dashboard";
+function readAuthParams() {
+  if (typeof window === "undefined") {
+    return { callbackUrl: "/dashboard", oauthError: null as string | null };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get("callbackUrl");
+  return {
+    callbackUrl: raw && raw.startsWith("/") ? raw : "/dashboard",
+    // Auth.js me-redirect ke /login?error=<kode> saat alur OAuth gagal.
+    oauthError: params.get("error"),
+  };
 }
 
 export function AuthSwitcher({ initialMode }: { initialMode: AuthMode }) {
@@ -20,7 +27,7 @@ export function AuthSwitcher({ initialMode }: { initialMode: AuthMode }) {
   const [leaving, setLeaving] = useState(false);
   // Lazy initializer: dibaca sekali di client, tidak dirender ke DOM sehingga
   // aman terhadap hydration (SSR tidak punya window).
-  const [callbackUrl] = useState(readCallbackUrl);
+  const [{ callbackUrl, oauthError }] = useState(readAuthParams);
   const containerRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<number | undefined>(undefined);
   const focusOnSwitch = useRef(false);
@@ -60,7 +67,11 @@ export function AuthSwitcher({ initialMode }: { initialMode: AuthMode }) {
         inert={leaving}
       >
         {mode === "login" ? (
-          <LoginForm callbackUrl={callbackUrl} onSwitch={() => switchTo("register")} />
+          <LoginForm
+            callbackUrl={callbackUrl}
+            oauthError={oauthError}
+            onSwitch={() => switchTo("register")}
+          />
         ) : (
           <RegisterForm callbackUrl={callbackUrl} onSwitch={() => switchTo("login")} />
         )}

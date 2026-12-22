@@ -1,11 +1,9 @@
 import NextAuth from "next-auth";
-import { PrismaAdapter } from "@auth/prisma-adapter";
 import { authConfig } from "@/server/auth.config";
-import { prisma } from "@/server/db";
+import { appPrismaAdapter } from "@/server/auth-adapter";
 
-// Konfigurasi penuh Auth.js: base config + adapter Prisma (dipakai P3 OAuth
-// untuk tabel accounts). P2 hanya Credentials, jadi adapter belum menulis DB.
+// Konfigurasi penuh Auth.js: base config + adapter kustom untuk tabel accounts.
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
-  adapter: PrismaAdapter(prisma),
+  adapter: appPrismaAdapter(),
 });

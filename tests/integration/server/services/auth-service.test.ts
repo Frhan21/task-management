@@ -12,9 +12,10 @@ import {
 import { AppError } from "@/server/errors";
 
 const RUN = Date.now().toString(36);
-const EMAIL_PREFIX = "test_";
-const email = `test_${RUN}@integration.test`;
-const username = `test_${RUN}`;
+// Prefix spesifik per suite — test berjalan paralel, cleanup jangan saling hapus.
+const EMAIL_PREFIX = "test_auth_";
+const email = `test_auth_${RUN}@integration.test`;
+const username = `test_auth_${RUN}`;
 const password = "passw0rd1";
 
 afterAll(async () => {

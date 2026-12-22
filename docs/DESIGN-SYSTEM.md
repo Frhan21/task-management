@@ -143,7 +143,7 @@ Font dimuat via `next/font` (self-hosted, bukan CDN runtime). Body maksimum 70ch
 | Sidebar item | Radius 10px; aktif = latar putih 8% + teks terang; grup berlabel uppercase 11px. |
 | `Badge` | Pil, tinggi 20px, font 11.5px. |
 | `TaskCard` (preview auth) | Kartu netral (`--card`) di dalam lajur status pastel, tanpa bayangan. Judul selebar kartu (Bricolage 600, 14px, maks. 2 baris), diikuti inisial, tenggat, dan indikator status. Baris bawah berisi jumlah komentar/lampiran serta badge prioritas di kanan; isinya boleh turun baris, tetapi tetap di dalam kartu. Referensi: Movadex, dengan warna dan tipografi Buku Kerja Tim. |
-| OAuthButtons | Alternatif setelah tombol utama dan pemisah "atau"; berdampingan jika ruang cukup dan bertumpuk pada lebar sempit. Disabled + "Segera hadir" sampai P3. |
+| OAuthButtons | Alternatif setelah tombol utama dan pemisah "atau"; berdampingan jika ruang cukup dan bertumpuk pada lebar sempit. Aktif sejak P3 — `signIn(provider, { callbackUrl })`; error OAuth tampil sebagai banner di `/login`. |
 | `Dialog` | Overlay `oklch(22% 0.012 70 / 45%)`, panel radius 16px, fokus terkurung, ESC menutup. |
 | `Toast` | Pojok kanan bawah, radius 12px, auto-dismiss 5s. |
 | `EmptyState` | Ikon dalam lingkaran + judul + deskripsi + aksi. Tidak ada kartu di dalam kartu. |

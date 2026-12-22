@@ -53,4 +53,13 @@ describe("LoginForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Email atau password salah.");
     expect(push).not.toHaveBeenCalled();
   });
+
+  it("memetakan error OAuth dari query ke pesan banner", () => {
+    render(
+      <LoginForm callbackUrl="/dashboard" oauthError="OAuthAccountNotLinked" onSwitch={() => {}} />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Email ini sudah terdaftar dengan metode lain.",
+    );
+  });
 });
