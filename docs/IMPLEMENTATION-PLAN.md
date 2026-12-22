@@ -56,7 +56,7 @@ Ringkas: lihat `docs/ARCHITECTURE.md`. Titik implementasi:
 - `src/server/auth.ts` — konfigurasi penuh + adapter Prisma + callback sign-in yang menangani
   pembuatan akun OAuth pertama.
 - `src/lib/validation/auth.ts` — `registerSchema`, `loginSchema`.
-- Password hashing: argon2id (fallback bcrypt) di `src/server/services/auth-service.ts`.
+- Password hashing: bcrypt cost 12 (bcryptjs) di `src/server/services/auth-service.ts`.
 - `AUTH_SECRET` wajib ada di `.env.local` (lihat `.env.example`).
 
 ## 6. Modul & Endpoint

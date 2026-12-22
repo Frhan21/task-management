@@ -13,5 +13,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    // Query pertama ke Neon bisa cold-start > 5s (default) — longgarkan.
+    testTimeout: 30_000,
   },
 });

@@ -20,11 +20,11 @@ Rencana lengkap: [`IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md) · Acceptanc
 | Fase | Deliverable | Status | Catatan |
 | --- | --- | :---: | --- |
 | P0 | Inisialisasi repo & tooling | ✅ | shadcn/ui, ESLint 9 flat, Prettier, Husky, commitlint, script `typecheck` |
-| P1 | Prisma schema + migrasi + seed | ⬜ | Turunkan `docs/database/SCHEMA.dbml` ke `prisma/schema.prisma`, migration, seed data demo |
-| P2 | Auth.js v5 + Credentials + Prisma adapter | ⬜ | Register + login email/password, cookie httpOnly |
+| P1 | Prisma schema + migrasi + seed | ✅ | `prisma.config.ts` (rename dari `prisma7.config.ts`, muat `.env.local`), migration `20261221170837_init`, seed idempotent (terverifikasi 2x) |
+| P2 | Auth.js v5 + Credentials + Prisma adapter | ✅ | Backend + UI selesai: register 201/409/401, proxy redirect, halaman `/login` & `/register` (design system v2 "Buku Kerja Tim"), 23 test hijau |
 | P3 | OAuth Google/GitHub + tabel `accounts` | ⬜ | Akun baru otomatis dibuat saat email belum terdaftar |
 | P4 | RBAC: roles, permissions, pivot | ⬜ | `requireAdmin()`, `requireMember()`, route `/settings` |
-| P5 | Layout app: sidebar, topbar, tema | ⬜ | Ikuti `DESIGN-SYSTEM.md` |
+| P5 | Layout app: sidebar, topbar, tema | 🟡 | Token, tipografi, dark mode, dan komponen dasar siap (design system v2). `Shell`/sidebar/topbar belum dibuat — baru halaman auth yang memakai palet baru |
 | P6 | CRUD project + anggota | ⬜ | Owner otomatis jadi anggota role `OWNER` |
 | P7 | CRUD task + board kanban | ⬜ | 4 kolom status, drag-and-drop + fallback keyboard |
 | P8 | Lampiran file (Cloudinary) | ⬜ | Maks 2 MB, tipe PDF/PNG/JPG/DOCX |
@@ -49,24 +49,32 @@ Catatan: komponen UI yang terpasang — button, input, textarea, label, select, 
 
 ### P1 — Database
 
-- [ ] `prisma/schema.prisma` sesuai `docs/database/SCHEMA.dbml`
-- [ ] Enum `task_status`, `task_priority`, `project_member_role`
-- [ ] Tabel `accounts`, `project_members`, `attachments`, `role_permissions`
-- [ ] Index & relasi cascade sesuai skema
-- [ ] `prisma migrate dev` menghasilkan migration yang bersih
-- [ ] `prisma/seed.ts`: role Admin/Member + permission + 2 user demo + 1 project + 6 task
-- [ ] Seed idempotent (aman dijalankan ulang)
+- [x] `prisma/schema.prisma` sesuai `docs/database/SCHEMA.dbml`
+- [x] Enum `task_status`, `task_priority`, `project_member_role`
+- [x] Tabel `accounts`, `project_members`, `attachments`, `role_permissions`
+- [x] Index & relasi cascade sesuai skema
+- [x] `prisma migrate dev` menghasilkan migration yang bersih
+- [x] `prisma/seed.ts`: role Admin/Member + permission + 2 user demo + 1 project + 6 task
+- [x] Seed idempotent (aman dijalankan ulang)
 
-Catatan: Prisma **di-pin ke 7.10.1** (stabil). `prisma.config.ts` sudah ada di root — Prisma 7 tidak memuat `.env` otomatis, jadi jangan dihapus baris `import "dotenv/config"`. Dist-tag `latest` Prisma menunjuk 8.x RC; jangan `bun add prisma` tanpa versi.
+Catatan: Prisma **di-pin ke 7.10.1** (stabil). `prisma.config.ts` (dulu `prisma7.config.ts`) memuat
+`.env.local` eksplisit — Prisma 7 tidak memuat `.env` otomatis, dan `.env.local` adalah satu sumber
+env untuk CLI Prisma dan runtime app. Dist-tag `latest` Prisma menunjuk 8.x RC; jangan
+`bun add prisma` tanpa versi. Seed: password user demo dari `SEED_DEMO_PASSWORD` (`.env.example`).
 
 ### P2 — Auth credentials
 
-- [ ] `src/server/auth.ts` (Auth.js v5) + `src/server/auth.config.ts` (tanpa adapter)
-- [ ] `POST /api/v1/auth/register` dengan validasi Zod
-- [ ] Password hash (argon2id/bcrypt, cost ≥ 12)
-- [ ] `src/proxy.ts` redirect halaman butuh sesi ke `/login`
-- [ ] Halaman `/login` & `/register`
-- [ ] Test: register sukses, email/username duplikat → 409, password salah → 401
+- [x] `src/server/auth.ts` (Auth.js v5) + `src/server/auth.config.ts` (tanpa adapter)
+- [x] `POST /api/v1/auth/register` dengan validasi Zod
+- [x] Password hash (bcrypt cost 12)
+- [x] `src/proxy.ts` redirect halaman butuh sesi ke `/login`
+- [x] Halaman `/login` & `/register` — finish auth (lihat `docs/issue/auth-ui-design/`)
+- [x] Test: register sukses, email/username duplikat → 409, password salah → 401
+
+Catatan: sesi JWT 7 hari (keputusan terbuka #2, D5); bcryptjs (D6) menggantikan rencana argon2id
+agar build native aman di Windows & Vercel. Test integrasi memakai Neon branch develop (D12),
+data test prefix `test_` + cleanup `afterAll`. Halaman auth memakai design system v2
+("Buku Kerja Tim": krem + tinta + plate status); `docs/DESIGN-SYSTEM.md` v1 digabung ke bagian Riwayat.
 
 ### P3 — OAuth
 
@@ -89,8 +97,8 @@ Catatan: Prisma **di-pin ke 7.10.1** (stabil). `prisma.config.ts` sudah ada di r
 - [ ] `Shell` dengan sidebar fixed 240px + topbar 64px
 - [ ] Sidebar: grup menu + item aktif + user card (sesuai screenshot referensi)
 - [ ] Topbar: sapaan, search, shortcut, notifikasi, profil
-- [ ] Token warna & gradient kartu (`DESIGN-SYSTEM.md §2`)
-- [ ] Light/dark mode via next-themes
+- [x] Token warna & plate status + tipografi (`DESIGN-SYSTEM.md §2`, v2 "Buku Kerja Tim")
+- [x] Light/dark mode via next-themes
 - [ ] Sidebar jadi drawer di < 1024px
 
 ### P6 — Project & anggota
