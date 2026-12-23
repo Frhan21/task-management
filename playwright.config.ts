@@ -11,7 +11,9 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "html" : "list",
   webServer: {
-    command: "bun run dev",
+    // CI sudah menjalankan `bun run build` sebelum E2E — pakai server production
+    // supaya tidak ada kompilasi on-demand yang lambat seperti di `next dev`.
+    command: process.env.CI ? "bun run start" : "bun run dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

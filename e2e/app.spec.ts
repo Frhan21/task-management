@@ -89,6 +89,8 @@ test("project: buat, tambah anggota, anggota membuka, lalu dikeluarkan", async (
   const name = `${PREFIX} Rilis`;
   await login(page, email("owner"), PASSWORD);
   await page.getByRole("link", { name: "Project", exact: true }).click();
+  // Dashboard juga punya tombol "Buat project" — tunggu navigasi selesai dulu.
+  await expect(page).toHaveURL(/\/projects$/);
   await page.getByRole("button", { name: "Buat project" }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Nama project").fill(name);
