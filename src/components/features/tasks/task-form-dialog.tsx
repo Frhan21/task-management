@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -26,6 +26,8 @@ type TaskFormProps = {
   /** Kosong berarti membuat task baru. */
   task?: TaskDTO;
   members: ProjectMemberDTO[];
+  /** Bagian lampiran; hanya ada untuk task yang sudah tersimpan. */
+  attachments?: ReactNode;
   onSubmit: (input: CreateTaskInput) => Promise<unknown>;
   onDelete?: () => void;
   onClose: () => void;
@@ -64,7 +66,7 @@ export function TaskFormDialog({
   );
 }
 
-function TaskForm({ task, members, onSubmit, onDelete, onClose }: TaskFormProps) {
+function TaskForm({ task, members, attachments, onSubmit, onDelete, onClose }: TaskFormProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -144,6 +146,7 @@ function TaskForm({ task, members, onSubmit, onDelete, onClose }: TaskFormProps)
           <Input type="date" {...fieldProps("dueDate", { setValueAs: emptyToNull })} />
         </FormField>
       </div>
+      {attachments}
       {formError ? (
         <p role="alert" className="text-sm text-destructive">
           {formError}

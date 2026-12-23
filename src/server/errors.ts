@@ -50,6 +50,13 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class PayloadTooLargeError extends AppError {
+  constructor(message: string, fields?: Record<string, string>) {
+    super("PAYLOAD_TOO_LARGE", 413, message, fields);
+    this.name = "PayloadTooLargeError";
+  }
+}
+
 export class ConflictError extends AppError {
   constructor(message: string, fields?: Record<string, string>) {
     super("CONFLICT", 409, message, fields);

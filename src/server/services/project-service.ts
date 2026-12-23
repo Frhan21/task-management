@@ -6,6 +6,7 @@ import type {
 import { toProjectDetailDto, toProjectDto, toProjectMemberDto } from "@/server/dto/project-dto";
 import { ConflictError, ForbiddenError, NotFoundError } from "@/server/errors";
 import { assertUuid } from "@/server/ids";
+import { listAttachmentPublicIds } from "@/server/repositories/attachment-repository";
 import {
   addProjectMember,
   findMembership,
@@ -21,6 +22,7 @@ import {
 } from "@/server/repositories/project-repository";
 import { findUserByEmail } from "@/server/repositories/user-repository";
 import { assertPermission, assertProjectAccess } from "@/server/services/authorization-service";
+import { deleteAttachmentFiles } from "@/server/services/upload-service";
 import type { Actor } from "@/server/session";
 
 export async function createProject(actor: Actor, input: CreateProjectInput) {
@@ -58,7 +60,10 @@ export async function updateProject(actor: Actor, projectId: string, input: Upda
 
 export async function deleteProject(actor: Actor, projectId: string) {
   await assertProjectAccess(actor, projectId, { ownerOrAdmin: true });
+  // Cascade menghapus metadata lampiran, jadi ID filenya diambil dulu.
+  const publicIds = await listAttachmentPublicIds({ task: { projectId } });
   await deleteProjectRecord(projectId);
+  await deleteAttachmentFiles(publicIds);
   return { id: projectId };
 }
 

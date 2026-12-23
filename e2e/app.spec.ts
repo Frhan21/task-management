@@ -172,9 +172,16 @@ test("task: buat, ubah, drag, pindah dengan keyboard, filter, hapus", async ({ p
   await page.getByRole("menuitem", { name: "Ke Done" }).press("Enter");
   await expect(lane("Done").getByText("Tulis changelog")).toBeVisible();
   await expect(card("Tulis changelog")).toBeFocused();
+  // Perpindahan dikirim berurutan; tunggu yang ini tersimpan sebelum halaman dimuat ulang.
+  const toReview = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/status") &&
+      response.request().postDataJSON()?.status === "IN_REVIEW",
+  );
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(lane("In Review").getByText("Tulis changelog")).toBeVisible();
+  expect((await toReview).status()).toBe(200);
 
   await page.getByLabel("Cari task").fill("CHANGELOG");
   await expect(page).toHaveURL(/q=CHANGELOG/);
@@ -192,6 +199,80 @@ test("task: buat, ubah, drag, pindah dengan keyboard, filter, hapus", async ({ p
   await page.getByRole("dialog").getByRole("button", { name: "Hapus task" }).click();
   await expect(card("Siapkan rilis")).toHaveCount(0);
   await expect(card("Tulis changelog")).toBeVisible();
+});
+
+test("lampiran: unggah, buka sesuai akses, hapus", async ({ page, browser }) => {
+  await login(page, email("owner"), PASSWORD);
+  await page.getByRole("link", { name: "Project", exact: true }).click();
+  await page.getByRole("link", { name: new RegExp(`${PREFIX} Rilis`) }).click();
+  await page.getByRole("button", { name: "Tulis changelog", exact: true }).click();
+  const detail = page.getByRole("dialog", { name: "Detail task" });
+  const pdf = Buffer.from("%PDF-1.4\n%%EOF");
+  const upload = (name: string, buffer: Buffer) =>
+    detail
+      .getByLabel("Pilih file lampiran")
+      .setInputFiles({ name, mimeType: "application/pdf", buffer });
+
+  await upload("palsu.pdf", Buffer.from("MZ"));
+  await expect(page.getByText("palsu.pdf gagal diunggah.")).toBeVisible();
+  await upload("Catatan rilis.pdf", pdf);
+  const fileButton = detail.getByRole("button", { name: "Catatan rilis.pdf", exact: true });
+  await expect(fileButton).toBeVisible();
+  await expect(detail.getByRole("heading", { name: "Lampiran (1)" })).toBeVisible();
+
+  await fileButton.click();
+  const preview = page.getByRole("dialog", { name: "Catatan rilis.pdf" });
+  const url = (await preview.getByRole("link", { name: "Buka di tab baru" }).getAttribute("href"))!;
+  await preview.getByRole("button", { name: "Tutup" }).click();
+  const opened = await page.request.get(url);
+  expect(opened.status()).toBe(200);
+  expect((await opened.body()).equals(pdf)).toBe(true);
+  expect(opened.headers()).toMatchObject({
+    "content-type": "application/pdf",
+    "content-disposition": expect.stringMatching(/^inline; filename="Catatan rilis\.pdf"/),
+    "x-content-type-options": "nosniff",
+  });
+
+  const guest = await browser.newPage({ baseURL: BASE });
+  expect((await guest.request.get(url)).status()).toBe(401);
+  await login(guest, email("tamu"), PASSWORD);
+  expect((await guest.request.get(url)).status()).toBe(403);
+  const projectId = page.url().split("/").pop()!.split("?")[0];
+  await page.request.post(`/api/v1/projects/${projectId}/members`, {
+    data: { email: email("tamu") },
+  });
+  expect((await guest.request.get(url)).status()).toBe(200);
+  expect((await guest.request.delete(url)).status()).toBe(403);
+  await guest.close();
+
+  const tooBig = await page.request.post(
+    `${url.replace(/attachments.*/, "tasks")}/00000000-0000-4000-8000-000000000000/attachments`,
+    {
+      multipart: {
+        file: { name: "besar.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(3 << 20) },
+      },
+    },
+  );
+  expect(tooBig.status()).toBe(413);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await detail.getByRole("button", { name: "Hapus lampiran Catatan rilis.pdf" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Hapus lampiran" }).click();
+  await expect(detail.getByRole("heading", { name: "Lampiran (0)" })).toBeVisible();
+  expect((await page.request.get(url)).status()).toBe(404);
+
+  // Gambar tampil di modal, bukan tab baru. Dibiarkan ada: afterAll menghapusnya lewat hapus project.
+  await detail.getByLabel("Pilih file lampiran").setInputFiles({
+    name: "titik.png",
+    mimeType: "image/png",
+    buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 8, height: 8 } }),
+  });
+  await detail.getByRole("button", { name: "titik.png", exact: true }).click();
+  const image = page.getByRole("dialog", { name: "titik.png" }).getByRole("img");
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(8);
+  expect(page.context().pages()).toHaveLength(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
 test("rotasi sesi lewat API sampai ke cookie browser", async ({ page, context }) => {

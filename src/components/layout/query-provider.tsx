@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { dashboardKey } from "@/components/features/dashboard/use-dashboard";
 import { toApiError } from "@/lib/api/errors";
 import { endSession } from "@/lib/api/end-session";
 
@@ -10,9 +11,14 @@ function createQueryClient() {
   const onError = (error: unknown) => {
     if (toApiError(error).status === 401) void endSession();
   };
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),
-    mutationCache: new MutationCache({ onError }),
+    // Dashboard merangkum semua project: setiap perubahan data membuatnya basi, dan ia
+    // dimuat ulang saat dibuka berikutnya.
+    mutationCache: new MutationCache({
+      onError,
+      onSettled: () => client.invalidateQueries({ queryKey: dashboardKey, refetchType: "none" }),
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -24,6 +30,7 @@ function createQueryClient() {
       },
     },
   });
+  return client;
 }
 
 export function QueryProvider({ children }: { children: ReactNode }) {

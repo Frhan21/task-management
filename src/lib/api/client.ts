@@ -20,10 +20,11 @@ async function request<T>(
   url: string,
   body?: unknown,
   params?: object,
+  timeout?: number,
 ): Promise<T> {
   try {
     const response = await trackRequest(
-      apiClient.request<ApiEnvelope<T>>({ method, url, data: body, params }),
+      apiClient.request<ApiEnvelope<T>>({ method, url, data: body, params, timeout }),
     );
     return unwrapEnvelope(response.data);
   } catch (error) {
@@ -37,6 +38,13 @@ export function apiGet<T>(url: string, params?: object): Promise<T> {
 
 export function apiPost<T>(url: string, body?: unknown): Promise<T> {
   return request("post", url, body);
+}
+
+/** Kirim satu file; batas waktunya lebih longgar untuk koneksi lambat. */
+export function apiUpload<T>(url: string, file: File): Promise<T> {
+  const form = new FormData();
+  form.append("file", file);
+  return request("post", url, form, undefined, 60_000);
 }
 
 export function apiPatch<T>(url: string, body: unknown): Promise<T> {

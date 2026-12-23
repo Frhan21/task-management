@@ -6,7 +6,7 @@ export function UserAvatar({ name, avatarUrl }: { name: string; avatarUrl: strin
   return (
     <Avatar aria-hidden>
       {avatarUrl ? <AvatarImage src={avatarUrl} alt="" referrerPolicy="no-referrer" /> : null}
-      <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
+      <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">
         {initials(name)}
       </AvatarFallback>
     </Avatar>

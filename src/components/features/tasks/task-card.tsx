@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from "react";
+import { PRIORITY_TONES } from "@/lib/task-priority";
 import { CheckCircle2, Circle, MessageSquare, Paperclip, UserRound } from "lucide-react";
 
 // Kartu task: judul di atas, penanggung jawab dan tenggat di tengah,
@@ -20,12 +21,6 @@ export type TaskCardProps = {
   actions?: ReactNode;
 };
 
-const PRIORITY_TONES = {
-  LOW: "bg-priority-low text-priority-low-ink",
-  MEDIUM: "bg-priority-medium text-priority-medium-ink",
-  HIGH: "bg-priority-high text-priority-high-ink",
-} as const;
-
 export function TaskCard({
   title,
   due,
@@ -42,14 +37,14 @@ export function TaskCard({
   const StatusIcon = done ? CheckCircle2 : Circle;
 
   return (
-    <div className="card-deal relative flex min-w-0 flex-col rounded-lg bg-card p-2.5 text-card-foreground">
+    <div className="card-deal relative flex min-w-0 flex-col rounded-xl border bg-card p-3 text-card-foreground shadow-[0_1px_2px_0_oklch(0.2_0.012_160/4%)] transition-[border-color,box-shadow] hover:border-foreground/15 hover:shadow-[0_6px_16px_-8px_oklch(0.2_0.03_158/18%)]">
       <p className="line-clamp-2 min-h-[2lh] font-heading text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
         {onOpen ? (
           <button
             ref={openRef}
             type="button"
             onClick={onOpen}
-            className="text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            className="text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             {title}
           </button>
@@ -58,8 +53,8 @@ export function TaskCard({
         )}
       </p>
 
-      <div className="mt-2.5 flex min-w-0 items-center gap-1.5">
-        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-secondary text-[0.6875rem] font-semibold text-secondary-foreground">
+      <div className="mt-3 flex min-w-0 items-center gap-2">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-[0.6875rem] font-semibold text-accent-foreground">
           <span aria-hidden={assigneeName || !assignee ? true : undefined}>
             {assignee ?? <UserRound className="size-3" />}
           </span>
@@ -94,14 +89,14 @@ export function TaskCard({
           </span>
         )}
         <span
-          className={`ml-auto shrink-0 rounded-full px-1.5 text-[0.6875rem] leading-5 font-semibold whitespace-nowrap ${PRIORITY_TONES[priority]}`}
+          className={`ml-auto shrink-0 rounded-full px-2 text-[0.6875rem] leading-5 font-semibold whitespace-nowrap ${PRIORITY_TONES[priority]}`}
         >
           {priority}
         </span>
       </div>
 
       {actions ? (
-        <div className="relative z-10 -mx-1.5 mt-2 -mb-1.5 flex items-center justify-between border-t pt-1">
+        <div className="relative z-10 -mx-1.5 mt-2.5 -mb-1.5 flex items-center justify-between border-t pt-1">
           {actions}
         </div>
       ) : null}

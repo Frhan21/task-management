@@ -28,8 +28,9 @@ Sumber kebenaran skema: `docs/database/SCHEMA.dbml`.
    `IN_PROGRESS` → `DONE` diizinkan. Admin sistem boleh memindahkan bebas.
 4. **Assignee harus anggota project.** Task tidak bisa di-assign ke user di luar project;
    menghapus anggota mengosongkan assignee task miliknya di project itu.
-5. **Lampiran maksimal 2 MB** dan tipe yang diizinkan: PDF, PNG, JPG, DOCX. Aturan ditegakkan
-   di server.
+5. **Lampiran maksimal 2 MB**, 10 per task, dan tipe yang diizinkan: PDF, PNG, JPG, DOCX. Aturan
+   ditegakkan di server. Semua anggota project bisa membukanya; hanya pengunggah, owner project,
+   atau Admin yang bisa menghapusnya.
 6. **Hapus project** menghapus seluruh task, attachment, dan keanggotaan di dalamnya
    (cascade), termasuk file di Cloudinary.
 7. **Hapus user** tidak menghapus pekerjaannya: project, task buatan, dan lampiran dialihkan ke

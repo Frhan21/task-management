@@ -88,8 +88,12 @@ const PAIRS: Array<[string, string, number, string]> = [
   ["priority-low-ink", "priority-low", 4.5, "teks badge prioritas LOW"],
   ["priority-medium-ink", "priority-medium", 4.5, "teks badge prioritas MEDIUM"],
   ["priority-high-ink", "priority-high", 4.5, "teks badge prioritas HIGH"],
+  ["primary", "card", 4.5, "teks/ikon brand di panel"],
+  ["accent-foreground", "accent", 4.5, "teks di latar aksen"],
+  ["hero-foreground", "hero", 4.5, "teks kartu sorotan (terang)"],
+  ["hero-foreground", "hero-deep", 4.5, "teks kartu sorotan (gelap)"],
   ["sidebar-foreground", "sidebar", 4.5, "teks sidebar"],
-  ["sidebar-accent-foreground", "sidebar", 4.5, "teks sidebar aktif"],
+  ["sidebar-accent-foreground", "sidebar-accent", 4.5, "teks sidebar aktif"],
 ];
 
 for (const [mode, marker] of [

@@ -5,9 +5,11 @@ import type {
   TaskFilters,
   UpdateTaskInput,
 } from "@/lib/validation/task";
-import { toTaskDto } from "@/server/dto/task-dto";
+import { toAttachmentDto } from "@/server/dto/attachment-dto";
+import { toTaskDto, type TaskWithAttachmentsDTO } from "@/server/dto/task-dto";
 import { ConflictError, NotFoundError, ValidationError } from "@/server/errors";
 import { assertUuid } from "@/server/ids";
+import { listAttachmentPublicIds } from "@/server/repositories/attachment-repository";
 import { findMembership } from "@/server/repositories/project-member-repository";
 import {
   createTask as createTaskRecord,
@@ -17,19 +19,33 @@ import {
   moveTask as moveTaskRecord,
   updateTask as updateTaskRecord,
 } from "@/server/repositories/tasks-repository";
-import { assertPermission, assertProjectAccess } from "@/server/services/authorization-service";
+import {
+  assertPermission,
+  assertProjectAccess,
+  canDeleteAttachment,
+} from "@/server/services/authorization-service";
+import { deleteAttachmentFiles } from "@/server/services/upload-service";
 import type { Actor } from "@/server/session";
 
-const TASK_NOT_FOUND = "Task tidak ditemukan.";
+export const TASK_NOT_FOUND = "Task tidak ditemukan.";
 
-export async function listTasks(actor: Actor, projectId: string, filters: TaskFilters) {
+export async function listTasks(
+  actor: Actor,
+  projectId: string,
+  filters: TaskFilters,
+): Promise<TaskWithAttachmentsDTO[]> {
   assertUuid(projectId, "Project tidak ditemukan.");
   // Paralel demi latensi; hasilnya hanya keluar bila pemeriksaan akses lolos.
-  const [, tasks] = await Promise.all([
+  const [project, tasks] = await Promise.all([
     assertProjectAccess(actor, projectId),
     listProjectTasks(projectId, filters),
   ]);
-  return tasks.map(toTaskDto);
+  return tasks.map((task) => ({
+    ...toTaskDto(task),
+    attachments: task.attachments.map((attachment) =>
+      toAttachmentDto(attachment, canDeleteAttachment(actor, project, attachment)),
+    ),
+  }));
 }
 
 export async function createTask(actor: Actor, projectId: string, input: CreateTaskInput) {
@@ -62,11 +78,14 @@ export async function moveTask(actor: Actor, taskId: string, { from, status }: M
 
 export async function deleteTask(actor: Actor, taskId: string) {
   await findManageableTask(actor, taskId);
+  // Cascade menghapus metadata lampiran, jadi ID filenya diambil dulu.
+  const publicIds = await listAttachmentPublicIds({ taskId });
   if (!(await deleteTaskRecord(taskId))) throw new NotFoundError(TASK_NOT_FOUND);
+  await deleteAttachmentFiles(publicIds);
   return { id: taskId };
 }
 
-async function findManageableTask(actor: Actor, taskId: string) {
+export async function findManageableTask(actor: Actor, taskId: string) {
   assertPermission(actor, "task:manage");
   assertUuid(taskId, TASK_NOT_FOUND);
   const task = await findTaskById(taskId);

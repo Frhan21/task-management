@@ -25,3 +25,16 @@ export async function assertProjectAccess(
 
   return project;
 }
+
+/** Hanya untuk actor yang akses project-nya sudah dicek. */
+export function canDeleteAttachment(
+  actor: Actor,
+  project: { ownerId: string },
+  attachment: { uploadedBy: string },
+) {
+  return (
+    attachment.uploadedBy === actor.id ||
+    project.ownerId === actor.id ||
+    actor.permissions.has("project:manage")
+  );
+}

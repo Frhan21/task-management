@@ -18,6 +18,7 @@ import type { CurrentUserDTO } from "@/server/session";
 
 export function AppShell({ user, children }: { user: CurrentUserDTO; children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const firstName = user.name.split(/\s+/)[0];
 
   return (
     <div className="min-h-dvh lg:pl-60">
@@ -32,27 +33,33 @@ export function AppShell({ user, children }: { user: CurrentUserDTO; children: R
         <SidebarContent user={user} />
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background px-4 sm:px-6 lg:px-8">
-        <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="-ml-2 lg:hidden" aria-label="Buka menu">
-              <Menu aria-hidden strokeWidth={1.75} />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" showCloseButton={false} className="w-60 border-0 p-0">
-            <SheetTitle className="sr-only">Menu</SheetTitle>
-            <SheetDescription className="sr-only">Navigasi aplikasi</SheetDescription>
-            <SidebarContent user={user} onNavigate={() => setDrawerOpen(false)} />
-          </SheetContent>
-        </Sheet>
-        <p className="min-w-0 flex-1 truncate text-sm">
-          Halo, <span className="font-medium">{user.name}</span>
-        </p>
-        <ThemeToggle />
-        <UserMenu user={user} />
+      <header className="sticky top-0 z-30 bg-background/95 px-3 pt-3 sm:px-4 lg:pt-4 lg:pr-5 lg:pl-0">
+        <div className="flex h-16 items-center gap-2 rounded-2xl border bg-card px-3 sm:px-4">
+          <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Buka menu">
+                <Menu aria-hidden strokeWidth={1.75} />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" showCloseButton={false} className="w-64 border-0 p-0">
+              <SheetTitle className="sr-only">Menu</SheetTitle>
+              <SheetDescription className="sr-only">Navigasi aplikasi</SheetDescription>
+              <SidebarContent user={user} onNavigate={() => setDrawerOpen(false)} />
+            </SheetContent>
+          </Sheet>
+          <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+            Halo, <span className="font-medium text-foreground">{firstName}</span>
+          </p>
+          <ThemeToggle />
+          <UserMenu user={user} />
+        </div>
       </header>
 
-      <main id="konten" tabIndex={-1} className="p-4 outline-none sm:p-6 lg:p-8">
+      <main
+        id="konten"
+        tabIndex={-1}
+        className="px-3 pt-6 pb-10 outline-none sm:px-4 lg:pt-8 lg:pr-5 lg:pl-0"
+      >
         <CurrentUserProvider value={user}>{children}</CurrentUserProvider>
       </main>
     </div>

@@ -44,7 +44,7 @@ export function UserManagement() {
     return (
       <div role="status" aria-label="Memuat daftar user" className="space-y-3">
         {[0, 1, 2].map((row) => (
-          <Skeleton key={row} className="h-14 w-full" />
+          <Skeleton key={row} className="h-14 w-full rounded-xl" />
         ))}
       </div>
     );
@@ -92,7 +92,7 @@ export function UserManagement() {
 
   return (
     <>
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-2xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>

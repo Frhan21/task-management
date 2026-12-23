@@ -229,7 +229,8 @@ Daftar lengkap + aturan akses: [`docs/IMPLEMENTATION-PLAN.md §6`](docs/IMPLEMEN
 | `PATCH` `DELETE` | `/tasks/{taskId}` | member project |
 | `PATCH` | `/tasks/{taskId}/status` | member project |
 | `POST` | `/tasks/{taskId}/attachments` | member project |
-| `DELETE` | `/attachments/{attachmentId}` | uploader / owner |
+| `GET` | `/attachments/{attachmentId}` | member project |
+| `DELETE` | `/attachments/{attachmentId}` | uploader / owner / admin |
 
 ## 📚 Dokumentasi
 

@@ -52,12 +52,12 @@ export function TaskFilterBar({
     <div
       role="search"
       aria-label="Filter task"
-      className="mb-5 grid grid-cols-2 items-end gap-x-4 gap-y-2 lg:flex"
+      className="mb-5 grid grid-cols-2 items-end gap-3 lg:flex"
     >
       <div className="relative col-span-2 lg:w-64">
         <Search
           aria-hidden
-          className="pointer-events-none absolute bottom-3 left-0 size-4 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
           strokeWidth={1.75}
         />
         <Input
@@ -66,14 +66,14 @@ export function TaskFilterBar({
           aria-label="Cari task"
           placeholder="Cari judul atau deskripsi"
           maxLength={200}
-          className="pl-6"
+          className="pl-10"
           value={text}
           onChange={(event) => search(event.target.value)}
         />
       </div>
       <NativeSelect
         aria-label="Penanggung jawab"
-        className="col-span-2 lg:w-48"
+        className="col-span-2 lg:w-56"
         value={assigneeId ?? ""}
         onChange={(event) => onChange({ assigneeId: event.target.value || undefined })}
       >

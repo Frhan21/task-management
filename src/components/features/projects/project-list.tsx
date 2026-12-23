@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { FolderKanban, Plus } from "lucide-react";
+import { ArrowUpRight, FolderKanban, ListChecks, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { ProjectFormDialog } from "@/components/features/projects/project-form-dialog";
 import { useCreateProject, useProjects } from "@/components/features/projects/use-projects";
@@ -40,7 +40,7 @@ export function ProjectList() {
           className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
         >
           {[0, 1, 2].map((card) => (
-            <Skeleton key={card} className="h-40 rounded-xl" />
+            <Skeleton key={card} className="h-44 rounded-2xl" />
           ))}
         </div>
       ) : !projects.data || isAccessError(projects.error) ? (
@@ -81,18 +81,41 @@ function ProjectCard({ project }: { project: ProjectDTO }) {
   return (
     <Link
       href={`/projects/${project.id}`}
-      className="flex h-full min-h-40 flex-col rounded-xl border bg-card p-5 text-card-foreground transition-colors duration-150 outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex h-full min-h-44 flex-col rounded-2xl border bg-card p-5 text-card-foreground transition-[border-color,box-shadow] duration-150 outline-none hover:border-primary/35 hover:shadow-[0_10px_24px_-14px_oklch(0.3_0.06_158/30%)] focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <h2 className="line-clamp-2 font-heading text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
-        {project.name}
-      </h2>
-      <p className="mt-1 line-clamp-2 text-sm [overflow-wrap:anywhere] text-muted-foreground">
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-sm font-semibold text-accent-foreground"
+        >
+          {project.name.trim().charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="line-clamp-2 text-base leading-snug font-semibold tracking-tight [overflow-wrap:anywhere]">
+            {project.name}
+          </h2>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            Owner: {project.owner.name}
+          </p>
+        </div>
+        <ArrowUpRight
+          aria-hidden
+          className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+          strokeWidth={1.75}
+        />
+      </div>
+      <p className="mt-3 line-clamp-2 text-sm [overflow-wrap:anywhere] text-muted-foreground">
         {project.description ?? "Tanpa deskripsi"}
       </p>
-      <p className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-4 text-xs text-muted-foreground tabular-nums">
-        <span>Owner: {project.owner.name}</span>
-        <span>{project.memberCount} anggota</span>
-        <span>{project.taskCount} task</span>
+      <p className="mt-auto flex flex-wrap gap-2 pt-4 text-xs text-muted-foreground tabular-nums">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1">
+          <Users aria-hidden className="size-3.5" strokeWidth={1.75} />
+          {project.memberCount} anggota
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1">
+          <ListChecks aria-hidden className="size-3.5" strokeWidth={1.75} />
+          {project.taskCount} task
+        </span>
       </p>
     </Link>
   );

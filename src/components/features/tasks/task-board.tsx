@@ -14,7 +14,7 @@ import {
   useSensors,
   type CollisionDetection,
 } from "@dnd-kit/core";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, type LucideIcon } from "lucide-react";
 import { TaskCard } from "@/components/features/tasks/task-card";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,9 +28,9 @@ import { canMoveTask, TASK_STATUSES } from "@/lib/task-status";
 import { formatDateOnly } from "@/lib/utils/format-date";
 import { initials } from "@/lib/utils/initials";
 import type { ProjectMemberDTO } from "@/server/dto/project-dto";
-import type { TaskDTO } from "@/server/dto/task-dto";
+import type { TaskWithAttachmentsDTO } from "@/server/dto/task-dto";
 
-type MoveHandler = (task: TaskDTO, to: TaskStatus) => void;
+type MoveHandler = (task: TaskWithAttachmentsDTO, to: TaskStatus) => void;
 
 // Lajur di bawah kursor; bila kursor di celah antar lajur, pakai yang terdekat.
 const findLane: CollisionDetection = (args) => {
@@ -54,15 +54,15 @@ export function TaskBoard({
   onOpen,
   onMove,
 }: {
-  tasks: TaskDTO[];
+  tasks: TaskWithAttachmentsDTO[];
   members: ProjectMemberDTO[];
   /** Filter status aktif: hanya lajur ini yang tampil. */
   status?: TaskStatus;
   unrestricted: boolean;
-  onOpen: (task: TaskDTO) => void;
+  onOpen: (task: TaskWithAttachmentsDTO) => void;
   onMove: MoveHandler;
 }) {
-  const [dragging, setDragging] = useState<TaskDTO | null>(null);
+  const [dragging, setDragging] = useState<TaskWithAttachmentsDTO | null>(null);
   const movedTaskId = useRef<string | null>(null);
   // Jarak dan jeda minimum membedakan drag dari klik (mouse) dan gulir (sentuh).
   const sensors = useSensors(
@@ -95,10 +95,10 @@ export function TaskBoard({
         role="region"
         aria-label="Papan task"
         tabIndex={0}
-        className="overflow-x-auto rounded-lg pb-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="overflow-x-auto rounded-2xl pb-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div
-          className={`grid auto-cols-[minmax(17.5rem,1fr)] grid-flow-col items-stretch gap-3 lg:auto-cols-[minmax(15rem,1fr)] ${status ? "max-w-sm" : "min-w-full"}`}
+          className={`grid auto-cols-[minmax(17.5rem,1fr)] grid-flow-col items-stretch gap-4 lg:auto-cols-[minmax(15rem,1fr)] ${status ? "max-w-sm" : "min-w-full"}`}
         >
           {TASK_STATUSES.filter(({ value }) => !status || value === status).map((lane) => {
             const cards = tasks
@@ -107,7 +107,10 @@ export function TaskBoard({
             return (
               <Lane
                 key={lane.value}
-                {...lane}
+                value={lane.value}
+                label={lane.label}
+                ink={lane.ink}
+                icon={lane.icon}
                 count={cards.length}
                 dragging={dragging}
                 unrestricted={unrestricted}
@@ -130,7 +133,7 @@ export function TaskBoard({
       </div>
       <DragOverlay dropAnimation={null}>
         {dragging ? (
-          <div className="rotate-2 cursor-grabbing rounded-lg shadow-lg">
+          <div className="rotate-2 cursor-grabbing rounded-xl shadow-[0_18px_36px_-12px_oklch(0.2_0.03_158/30%)]">
             <TaskCard
               {...cardProps(
                 dragging,
@@ -147,7 +150,8 @@ export function TaskBoard({
 function Lane({
   value,
   label,
-  tone,
+  ink,
+  icon: Icon,
   count,
   dragging,
   unrestricted,
@@ -155,9 +159,10 @@ function Lane({
 }: {
   value: TaskStatus;
   label: string;
-  tone: string;
+  ink: string;
+  icon: LucideIcon;
   count: number;
-  dragging: TaskDTO | null;
+  dragging: TaskWithAttachmentsDTO | null;
   unrestricted: boolean;
   children: React.ReactNode;
 }) {
@@ -171,27 +176,32 @@ function Lane({
     <section
       ref={setNodeRef}
       aria-labelledby={`lane-${value}`}
-      className={`rounded-lg p-3 transition-opacity ${tone} ${blocked ? "opacity-55" : ""} ${isOver && allowed ? "ring-2 ring-ring ring-inset" : ""}`}
+      className={`rounded-2xl border bg-secondary/70 p-3 transition-[opacity,box-shadow] dark:bg-secondary/40 ${blocked ? "opacity-55" : ""} ${isOver && allowed ? "ring-2 ring-ring ring-inset" : ""}`}
     >
-      <header className="mb-3 flex items-center gap-2">
-        <span className="grid h-6 min-w-6 place-items-center rounded-full bg-card px-1.5 text-xs font-semibold text-card-foreground tabular-nums">
-          {count}
-        </span>
+      <header className="mb-3 flex items-center gap-2 px-1">
+        <Icon aria-hidden className={`size-4 ${ink}`} strokeWidth={2} />
         <h3 id={`lane-${value}`} className="text-sm font-semibold">
           {label}
         </h3>
-        {blocked ? <span className="ml-auto text-xs">Tidak bisa ke sini</span> : null}
+        <span className="grid h-6 min-w-6 place-items-center rounded-full bg-card px-2 text-xs font-semibold text-muted-foreground tabular-nums">
+          {count}
+        </span>
+        {blocked ? (
+          <span className="ml-auto text-xs text-muted-foreground">Tidak bisa ke sini</span>
+        ) : null}
       </header>
       {count === 0 ? (
-        <p className="py-4 text-center text-sm">Belum ada task</p>
+        <p className="rounded-xl border border-dashed border-foreground/12 py-6 text-center text-sm text-muted-foreground">
+          Belum ada task
+        </p>
       ) : (
-        <ul className="flex flex-col gap-2">{children}</ul>
+        <ul className="flex flex-col gap-2.5">{children}</ul>
       )}
     </section>
   );
 }
 
-function cardProps(task: TaskDTO, assigneeName: string | undefined) {
+function cardProps(task: TaskWithAttachmentsDTO, assigneeName: string | undefined) {
   return {
     title: task.title,
     due: task.dueDate ? formatDateOnly(task.dueDate) : "Tanpa tenggat",
@@ -199,6 +209,7 @@ function cardProps(task: TaskDTO, assigneeName: string | undefined) {
     assigneeName,
     priority: task.priority,
     done: task.status === "DONE",
+    attachments: task.attachments.length || undefined,
   };
 }
 
@@ -210,11 +221,11 @@ function BoardCard({
   onOpen,
   onMove,
 }: {
-  task: TaskDTO;
+  task: TaskWithAttachmentsDTO;
   assigneeName: string | undefined;
   unrestricted: boolean;
   movedTaskId: RefObject<string | null>;
-  onOpen: (task: TaskDTO) => void;
+  onOpen: (task: TaskWithAttachmentsDTO) => void;
   onMove: MoveHandler;
 }) {
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: task.id });

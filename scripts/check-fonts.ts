@@ -20,8 +20,7 @@ const info = await page.evaluate(() => {
     bodyFamily: cs(body)?.fontFamily,
     h2Size: cs(h2)?.fontSize,
     loadedFonts: [...document.fonts].map((f) => `${f.family} ${f.weight} ${f.status}`),
-    varBricolage: getComputedStyle(document.documentElement).getPropertyValue("--font-bricolage"),
-    varHanken: getComputedStyle(document.documentElement).getPropertyValue("--font-hanken"),
+    varGeist: getComputedStyle(document.documentElement).getPropertyValue("--font-geist-sans"),
   };
 });
 console.log(JSON.stringify(info, null, 2));

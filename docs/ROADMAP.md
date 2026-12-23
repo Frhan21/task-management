@@ -25,10 +25,10 @@ Rencana lengkap: [`IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md) · Acceptanc
 | P3 | OAuth Google/GitHub + tabel `accounts` + refresh token | ✅ | Adapter kustom (bukan `@auth/prisma-adapter`), email terverifikasi → linking, sesi idle 15 mnt + rotasi refresh token; celah `callbackUrl` dan penautan ditutup |
 | P4 | RBAC: roles, permissions, pivot | ✅ | `requireActor()` + `assertPermission()` di service; `/settings` untuk daftar user, ubah role, dan hapus user (data dialihkan ke Admin penghapus) |
 | P5 | Layout app: sidebar, topbar, tema | ✅ | `AppShell` + drawer <1024px, tema, menu profil + logout. Search menyusul di P9; notifikasi di luar v1 |
-| P6 | CRUD project + anggota | 🟡 | API + UI daftar, detail, dan kelola anggota selesai; tersisa pembersihan file Cloudinary (P8) |
+| P6 | CRUD project + anggota | ✅ | API + UI daftar, detail, dan kelola anggota; hapus project ikut membersihkan file Cloudinary |
 | P7 | CRUD task + board kanban | ✅ | Buat/ubah/hapus, drag + tombol + menu, transisi tervalidasi, cari & filter di URL |
-| P8 | Lampiran file (Cloudinary) | ⬜ | Maks 2 MB, tipe PDF/PNG/JPG/DOCX |
-| P9 | Filter, pencarian, dashboard | ⬜ | Filter papan selesai di P7; tersisa dashboard, search topbar, pagination |
+| P8 | Lampiran file (Cloudinary) | ✅ | Maks 2 MB dan 10 per task, tipe PDF/PNG/JPG/DOCX, file privat dibuka lewat API |
+| P9 | Filter, pencarian, dashboard | 🟡 | Dashboard (ringkasan status, tenggat 7 hari, tenggat dekat, "Task saya" dengan paginasi server) selesai bersama redesign v3 "Hijau Bersih" (`docs/issue/ui-refresh/`); tersisa search topbar |
 | P10 | Polish: loading/error/empty, a11y | ⬜ | Audit axe bersih |
 | P11 | Test suite, seed demo, dokumentasi, deploy | ⬜ | `typecheck`, `lint`, `test`, `test:e2e`, `build` hijau |
 
@@ -130,7 +130,7 @@ menghapus akunnya sendiri.
 - [x] Halaman daftar project & detail project
 - [x] Owner otomatis jadi anggota `OWNER`
 - [x] Hapus project → cascade task/anggota di DB
-- [ ] Hapus file Cloudinary saat hapus project (P8)
+- [x] Hapus file Cloudinary saat hapus project (P8)
 
 Catatan: API detail project ~2,2 detik dari lokal ke Neon (~270 ms per query, berurutan), di atas
 target PRD < 2 detik. Diukur ulang setelah deploy (P11).
@@ -150,20 +150,23 @@ akhir lajur; mengurutkan kartu di dalam lajur belum ada.
 
 ### P8 — Lampiran
 
-- [ ] `POST /api/v1/tasks/{taskId}/attachments` (multipart)
-- [ ] Validasi server: maks 2 MB + tipe PDF/PNG/JPG/DOCX
-- [ ] Upload ke Cloudinary, metadata ke tabel `attachments`
-- [ ] `DELETE /api/v1/attachments/{attachmentId}` → hapus file di Cloudinary
-- [ ] Download hanya untuk anggota project
-- [ ] Test: file > 2 MB ditolak (413), tipe terlarang ditolak
+- [x] `POST /api/v1/tasks/{taskId}/attachments` (multipart)
+- [x] Validasi server: maks 2 MB + tipe PDF/PNG/JPG/DOCX
+- [x] Upload ke Cloudinary, metadata ke tabel `attachments`
+- [x] `DELETE /api/v1/attachments/{attachmentId}` → hapus file di Cloudinary
+- [x] Download hanya untuk anggota project (`GET /api/v1/attachments/{attachmentId}`)
+- [x] Test: file > 2 MB ditolak (413), tipe terlarang ditolak
+
+Catatan: rincian di `docs/issue/task-attachment/`. Unggah hanya dari Detail task. Bila Cloudinary gagal
+menghapus file, data tetap terhapus dan ID filenya dicatat di log server; belum ada pembersihan terjadwal.
 
 ### P9 — Dashboard
 
-- [ ] Ringkasan jumlah task per status
-- [ ] Task mendekati due date
-- [ ] Task milik user yang login
+- [x] Ringkasan jumlah task per status (`GET /api/v1/dashboard/summary`, dibatasi keanggotaan di query)
+- [x] Task mendekati due date (grafik 7 hari + daftar tenggat dekat + jumlah lewat tenggat)
+- [x] Task milik user yang login (`GET /api/v1/me/tasks`)
 - [ ] Search di topbar (dipindah dari P5)
-- [ ] Server-side pagination (TanStack Table v8)
+- [x] Server-side pagination (TanStack Table v8, `manualPagination`)
 
 ### P10 — Polish & a11y
 

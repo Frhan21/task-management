@@ -1,18 +1,20 @@
 import {
   queryOptions,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/client";
+import { apiDelete, apiGet, apiPatch, apiPost, apiUpload } from "@/lib/api/client";
 import type {
   CreateTaskInput,
   MoveTaskInput,
   TaskFilters,
   UpdateTaskInput,
 } from "@/lib/validation/task";
-import type { TaskDTO } from "@/server/dto/task-dto";
+import type { AttachmentDTO } from "@/server/dto/attachment-dto";
+import type { TaskDTO, TaskWithAttachmentsDTO } from "@/server/dto/task-dto";
 
 // Berada di bawah "projects" supaya perubahan anggota ikut memuat ulang papan.
 const tasksKey = (projectId: string) => ["projects", "tasks", projectId] as const;
@@ -22,7 +24,8 @@ const taskUrl = (taskId: string) => `/tasks/${encodeURIComponent(taskId)}`;
 export function projectTasksQuery(projectId: string, filters: TaskFilters) {
   return queryOptions({
     queryKey: [...tasksKey(projectId), filters],
-    queryFn: () => apiGet<TaskDTO[]>(`/projects/${encodeURIComponent(projectId)}/tasks`, filters),
+    queryFn: () =>
+      apiGet<TaskWithAttachmentsDTO[]>(`/projects/${encodeURIComponent(projectId)}/tasks`, filters),
     // Papan lama tetap tampil saat filter berganti, tetapi tidak saat project berganti.
     placeholderData: (previous, query) => (query?.queryKey[2] === projectId ? previous : undefined),
   });
@@ -60,12 +63,38 @@ export function useDeleteTask() {
   });
 }
 
+const uploadKey = (taskId: string) => ["upload-attachment", taskId] as const;
+
+/** Tetap benar bila dialog ditutup lalu dibuka lagi di tengah unggahan. */
+export function useIsUploading(taskId: string) {
+  return useIsMutating({ mutationKey: uploadKey(taskId) }) > 0;
+}
+
+export function useUploadAttachment(projectId: string, taskId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationKey: uploadKey(taskId),
+    mutationFn: (file: File) => apiUpload<AttachmentDTO>(`${taskUrl(taskId)}/attachments`, file),
+    // Juga saat gagal: penyebabnya bisa daftar yang sudah usang (409, 404) atau response terputus.
+    onSettled: () => client.invalidateQueries({ queryKey: tasksKey(projectId) }),
+  });
+}
+
+export function useDeleteAttachment(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiDelete<{ id: string }>(`/attachments/${encodeURIComponent(id)}`),
+    // Juga saat gagal: penyebabnya bisa daftar yang sudah usang (409, 404) atau response terputus.
+    onSettled: () => client.invalidateQueries({ queryKey: tasksKey(projectId) }),
+  });
+}
+
 type Move = { task: TaskDTO; to: MoveTaskInput["status"] };
 
 export function useMoveTask(projectId: string) {
   const client = useQueryClient();
   const patchTask = (id: string, patch: Partial<TaskDTO>) =>
-    client.setQueriesData<TaskDTO[]>({ queryKey: tasksKey(projectId) }, (tasks) =>
+    client.setQueriesData<TaskWithAttachmentsDTO[]>({ queryKey: tasksKey(projectId) }, (tasks) =>
       tasks?.map((task) => (task.id === id ? { ...task, ...patch } : task)),
     );
 

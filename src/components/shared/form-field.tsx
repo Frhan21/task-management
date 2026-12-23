@@ -17,11 +17,8 @@ export function FormField({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <Label
-        htmlFor={id}
-        className="text-[0.72rem] font-medium tracking-[0.12em] text-muted-foreground uppercase"
-      >
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={id} className="text-sm font-medium text-foreground">
         {label}
       </Label>
       {children}
@@ -30,7 +27,7 @@ export function FormField({
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-xs leading-snug text-muted-foreground">
+        <p id={`${id}-hint`} className="text-xs leading-4 text-muted-foreground">
           {hint}
         </p>
       ) : null}

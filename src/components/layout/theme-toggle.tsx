@@ -9,8 +9,9 @@ export function ThemeToggle() {
   // Ikon dipilih lewat CSS karena tema belum diketahui saat render di server.
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       size="icon"
+      className="border-border bg-background"
       aria-label="Ganti tema terang/gelap"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >

@@ -1,11 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useEffect } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { api } = vi.hoisted(() => ({
-  api: { apiGet: vi.fn(), apiPatch: vi.fn(), apiPost: vi.fn(), apiDelete: vi.fn() },
+  api: {
+    apiGet: vi.fn(),
+    apiPatch: vi.fn(),
+    apiPost: vi.fn(),
+    apiDelete: vi.fn(),
+    apiUpload: vi.fn(),
+  },
 }));
 vi.mock("@/lib/api/client", () => api);
 vi.mock("next-auth/react", () => ({ signOut: vi.fn() }));
@@ -31,8 +37,9 @@ import { CurrentUserProvider } from "@/components/layout/current-user";
 import { QueryProvider } from "@/components/layout/query-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { ApiError } from "@/lib/api/errors";
+import { DOCX_MIME } from "@/lib/validation/attachment";
 import type { ProjectMemberDTO } from "@/server/dto/project-dto";
-import type { TaskDTO } from "@/server/dto/task-dto";
+import type { TaskDTO, TaskWithAttachmentsDTO } from "@/server/dto/task-dto";
 
 const at = "2026-01-01T00:00:00.000Z";
 const BUDI = "22222222-2222-4222-8222-222222222222";
@@ -45,7 +52,7 @@ const members: ProjectMemberDTO[] = [
     user: { id: BUDI, name: "Budi", email: "budi@test.dev", username: "budi", avatarUrl: null },
   },
 ];
-const task: TaskDTO = {
+const task: TaskWithAttachmentsDTO = {
   id: "t1",
   projectId: "p1",
   title: "Tulis changelog",
@@ -58,6 +65,7 @@ const task: TaskDTO = {
   assigneeId: BUDI,
   createdAt: at,
   updatedAt: at,
+  attachments: [],
 };
 
 let client: QueryClient;
@@ -181,6 +189,100 @@ describe("ProjectTasks", () => {
     dialog = within(await screen.findByRole("dialog", { name: "Hapus Tulis changelog?" }));
     await userEvent.click(dialog.getByRole("button", { name: "Hapus task" }));
     await waitFor(() => expect(api.apiDelete).toHaveBeenCalledWith("/tasks/t1"));
+  });
+
+  it("lampiran: file salah ditolak tanpa request, unggah tampil, hapus sesuai izin", async () => {
+    const file = {
+      id: "a1",
+      originalName: "laporan.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 1536 * 1024,
+      createdAt: at,
+      canDelete: true,
+    };
+    const locked = { ...file, id: "a2", originalName: "milik-orang.png", canDelete: false };
+    api.apiGet.mockResolvedValue([task]);
+    api.apiUpload.mockResolvedValue(file);
+    api.apiDelete.mockResolvedValue({ id: "a1" });
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Tulis changelog" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Detail task" }));
+    const input = dialog.getByLabelText("Pilih file lampiran");
+
+    const user = userEvent.setup({ applyAccept: false });
+    await user.upload(input, new File(["x"], "virus.exe"));
+    expect(await screen.findByText("virus.exe gagal diunggah.")).toBeInTheDocument();
+    expect(api.apiUpload).not.toHaveBeenCalled();
+
+    api.apiGet.mockResolvedValue([{ ...task, attachments: [file, locked] }]);
+    const pdf = new File(["x"], "laporan.pdf");
+    await user.upload(input, pdf);
+    expect(api.apiUpload).toHaveBeenCalledWith("/tasks/t1/attachments", pdf);
+    expect(await dialog.findByRole("button", { name: "laporan.pdf" })).toBeInTheDocument();
+    expect(dialog.getByRole("heading", { name: "Lampiran (2)" })).toBeInTheDocument();
+    expect(dialog.getAllByText("1,5 MB")).toHaveLength(2);
+    expect(
+      dialog.queryByRole("button", { name: /Hapus lampiran milik-orang/ }),
+    ).not.toBeInTheDocument();
+
+    api.apiGet.mockResolvedValue([{ ...task, attachments: [locked] }]);
+    await user.click(dialog.getByRole("button", { name: "Hapus lampiran laporan.pdf" }));
+    const confirm = within(await screen.findByRole("dialog", { name: "Hapus laporan.pdf?" }));
+    await user.click(confirm.getByRole("button", { name: "Hapus lampiran" }));
+    expect(api.apiDelete).toHaveBeenCalledWith("/attachments/a1");
+    await waitFor(() => expect(dialog.queryByText("laporan.pdf")).not.toBeInTheDocument());
+  });
+
+  it("lampiran: PDF dan gambar tampil di modal tanpa menghapus isian form, DOCX diunduh", async () => {
+    const file = (id: string, originalName: string, mimeType: string) => ({
+      id,
+      originalName,
+      mimeType,
+      sizeBytes: 1024,
+      createdAt: at,
+      canDelete: false,
+    });
+    const attachments = [
+      file("a1", "laporan.pdf", "application/pdf"),
+      file("a2", "layar.png", "image/png"),
+      file("a3", "surat.docx", DOCX_MIME),
+    ];
+    api.apiGet.mockResolvedValue([{ ...task, attachments }]);
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Tulis changelog" }));
+    const detail = within(await screen.findByRole("dialog", { name: "Detail task" }));
+    await userEvent.type(detail.getByLabelText("Judul"), " baru");
+    expect(detail.getByRole("link", { name: "surat.docx (unduh)" })).toHaveAttribute("download");
+
+    const open = async (name: string) => {
+      await userEvent.click(detail.getByRole("button", { name }));
+      return within(await screen.findByRole("dialog", { name }));
+    };
+    let preview = await open("laporan.pdf");
+    expect(preview.getByTitle("laporan.pdf")).toHaveAttribute("src", "/api/v1/attachments/a1");
+    expect(preview.getByText("Memuat file…")).toBeInTheDocument();
+    fireEvent.load(preview.getByTitle("laporan.pdf"));
+    expect(preview.queryByText("Memuat file…")).not.toBeInTheDocument();
+    await userEvent.click(preview.getByRole("button", { name: "Tutup" }));
+    expect(await screen.findByRole("dialog", { name: "Detail task" })).toBeInTheDocument();
+    expect(detail.getByLabelText("Judul")).toHaveValue("Tulis changelog baru");
+
+    preview = await open("layar.png");
+    const image = preview.getByRole("img", { name: "layar.png" });
+    expect(image).toHaveAttribute("src", "/api/v1/attachments/a2");
+    fireEvent.error(image);
+    expect(preview.getByRole("alert")).toHaveTextContent("Gambar gagal dimuat.");
+    await userEvent.keyboard("{Escape}");
+
+    vi.stubGlobal("navigator", Object.create(navigator, { pdfViewerEnabled: { value: false } }));
+    preview = await open("laporan.pdf");
+    vi.unstubAllGlobals();
+    expect(preview.queryByTitle("laporan.pdf")).not.toBeInTheDocument();
+    expect(preview.getByText(/tidak bisa menampilkan PDF/)).toBeInTheDocument();
+    expect(preview.getByRole("link", { name: "Buka di tab baru" })).toHaveAttribute(
+      "href",
+      "/api/v1/attachments/a1",
+    );
   });
 
   it("tombol maju: langsung pindah, fokus ikut, dan diumumkan", async () => {

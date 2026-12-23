@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ClipboardList, Plus, SearchX } from "lucide-react";
 import { toast } from "sonner";
+import { TaskAttachments } from "@/components/features/tasks/task-attachments";
 import { TaskBoard } from "@/components/features/tasks/task-board";
 import { TaskFilterBar } from "@/components/features/tasks/task-filters";
 import { TaskFormDialog } from "@/components/features/tasks/task-form-dialog";
@@ -24,9 +25,10 @@ import type { TaskStatus } from "@/generated/prisma/client";
 import { toApiError } from "@/lib/api/errors";
 import { statusLabel } from "@/lib/task-status";
 import type { ProjectMemberDTO } from "@/server/dto/project-dto";
-import type { TaskDTO } from "@/server/dto/task-dto";
+import type { TaskDTO, TaskWithAttachmentsDTO } from "@/server/dto/task-dto";
 
-type DialogState = { mode: "create" } | { mode: "edit" | "delete"; task: TaskDTO } | null;
+type DialogState =
+  { mode: "create" } | { mode: "edit" | "delete"; task: TaskWithAttachmentsDTO } | null;
 
 export function ProjectTasks({
   projectId,
@@ -49,7 +51,7 @@ export function ProjectTasks({
     setDialog(null);
     deleteTask.reset();
   };
-  const move = (task: TaskDTO, to: TaskStatus) => {
+  const move = (task: TaskWithAttachmentsDTO, to: TaskStatus) => {
     setAnnouncement(`${task.title} dipindahkan ke ${statusLabel(to)}.`);
     moveTask.mutate(
       { task, to },
@@ -74,12 +76,14 @@ export function ProjectTasks({
     </Button>
   );
   const editing = dialog?.mode === "edit" ? dialog.task : undefined;
+  // Data terbaru, supaya lampiran yang baru diunggah langsung tampil di dialog yang masih terbuka.
+  const current = query.data?.find(({ id }) => id === editing?.id) ?? editing;
   const deleting = dialog?.mode === "delete" ? dialog.task : undefined;
 
   return (
     <section aria-labelledby="tasks-heading">
       <div className="mb-3 flex min-h-10 items-center justify-between gap-3">
-        <h2 id="tasks-heading" className="font-heading text-lg font-semibold">
+        <h2 id="tasks-heading" className="font-heading text-lg font-semibold tracking-tight">
           Task
         </h2>
         {query.data && !isEmpty ? createButton : null}
@@ -95,10 +99,10 @@ export function ProjectTasks({
         <div
           role="status"
           aria-label="Memuat task"
-          className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+          className="grid grid-cols-2 gap-4 lg:grid-cols-4"
         >
           {[0, 1, 2, 3].map((lane) => (
-            <Skeleton key={lane} className="h-64" />
+            <Skeleton key={lane} className="h-64 rounded-2xl" />
           ))}
         </div>
       ) : !query.data || isAccessError(query.error) ? (
@@ -144,6 +148,16 @@ export function ProjectTasks({
           else await createTask.mutateAsync(input);
           toast.success(editing ? "Task diperbarui." : "Task dibuat.");
         }}
+        attachments={
+          current ? (
+            <TaskAttachments
+              projectId={projectId}
+              taskId={current.id}
+              attachments={current.attachments}
+              canUpload={permissions.includes("task:manage")}
+            />
+          ) : null
+        }
         onDelete={editing ? () => setDialog({ mode: "delete", task: editing }) : undefined}
         onClose={close}
       />

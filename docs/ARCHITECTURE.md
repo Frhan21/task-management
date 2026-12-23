@@ -159,10 +159,11 @@ Semua list task/project di-query dengan filter keanggotaan, bukan difilter setel
 
 1. Client pilih file → cek ukuran (≤ 2 MB) dan tipe (PDF/PNG/JPG/DOCX) di sisi client untuk UX.
 2. `POST /api/v1/tasks/{taskId}/attachments` dengan `multipart/form-data`.
-3. Server verifikasi ulang ukuran & MIME (client tidak dipercaya), cek keanggotaan project.
-4. Upload ke Cloudinary dengan `resource_type: "raw"` (PDF/DOCX) atau `"image"`, tipe simpan `authenticated` bila bucket privat.
+3. Server cek keanggotaan project, ukuran, jumlah (maks. 10 per task), dan tipe menurut isi file (MIME dari client diabaikan).
+4. Upload ke Cloudinary dengan `resource_type: "raw"` dan `type: "authenticated"` untuk semua tipe, agar isi file persis sama dan tidak bisa dibuka tanpa tanda tangan server.
 5. Simpan metadata ke `attachments` (public_id, url, mime, size, nama asli).
-6. Hapus attachment → hapus record, lalu `cloudinary.uploader.destroy(public_id)`.
+6. `GET /api/v1/attachments/{attachmentId}` mengecek akses lalu mengirim isi file; URL Cloudinary tidak pernah dikirim ke client.
+7. Hapus attachment, task, atau project → hapus record, lalu file di Cloudinary. Kegagalan Cloudinary dicatat di log dan tidak membatalkan request.
 
 Batas 2 MB ditegakkan di server; validasi client hanya lapisan kenyamanan.
 

@@ -22,7 +22,7 @@ export function AuthFormFrame({
         <h1
           data-auth-heading
           tabIndex={-1}
-          className="font-heading text-3xl leading-tight font-semibold tracking-tight"
+          className="font-heading text-3xl leading-9 font-semibold tracking-[-0.025em]"
         >
           {title}
         </h1>
@@ -31,7 +31,7 @@ export function AuthFormFrame({
           <button
             type="button"
             onClick={onSwitch}
-            className="rounded-sm text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {switchLabel}
           </button>

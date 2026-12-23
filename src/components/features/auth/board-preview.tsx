@@ -73,24 +73,30 @@ const COLUMNS = TASK_STATUSES.map((status) => ({
 export function BoardPreview() {
   return (
     <figure className="@container w-full min-w-0">
-      <figcaption className="mb-3 text-xs font-medium text-sidebar-foreground/80">
+      <figcaption className="mb-3 text-xs font-medium text-hero-foreground/85">
         Contoh papan tugas
       </figcaption>
-      <div className="grid grid-cols-2 items-start gap-2 @min-[36rem]:grid-cols-4">
+      <div className="grid grid-cols-2 items-start gap-2 @min-[33rem]:grid-cols-4">
         {COLUMNS.map((column, index) => (
           <section
             key={column.value}
             aria-labelledby={`preview-lane-${index}`}
-            className={`plate-deal min-w-0 rounded-xl p-2 ${column.tone}`}
+            className="plate-deal min-w-0 rounded-2xl bg-hero-foreground/10 p-2 text-hero-foreground ring-1 ring-hero-foreground/10"
             style={{ animationDelay: `${index * 70}ms` }}
           >
             <header className="mb-2 flex items-center gap-1.5 px-0.5">
-              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-card text-xs font-semibold text-card-foreground tabular-nums">
-                {column.cards.length}
+              <span
+                aria-hidden
+                className={`grid size-5 shrink-0 place-items-center rounded-full ${column.tone}`}
+              >
+                <column.icon className="size-3" strokeWidth={2.25} />
               </span>
               <h3 id={`preview-lane-${index}`} className="text-xs leading-tight font-semibold">
                 {column.label}
               </h3>
+              <span className="ml-auto text-xs text-hero-foreground/85 tabular-nums">
+                {column.cards.length}
+              </span>
             </header>
             <ul className="flex flex-col gap-2" aria-label={column.label}>
               {column.cards.map((card) => (

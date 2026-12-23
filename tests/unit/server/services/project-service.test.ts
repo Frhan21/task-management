@@ -18,8 +18,13 @@ vi.mock("@/server/repositories/project-member-repository", () => ({
   findMembership: vi.fn(),
   removeProjectMember: vi.fn(),
 }));
+vi.mock("@/server/repositories/attachment-repository", () => ({
+  listAttachmentPublicIds: vi.fn(),
+}));
+vi.mock("@/server/services/upload-service", () => ({ deleteAttachmentFiles: vi.fn() }));
 vi.mock("@/server/repositories/user-repository", () => ({ findUserByEmail: vi.fn() }));
 
+import { listAttachmentPublicIds } from "@/server/repositories/attachment-repository";
 import type { ProjectMemberWithUser } from "@/server/repositories/project-member-repository";
 import {
   addProjectMember,
@@ -46,6 +51,7 @@ import {
   updateProject,
 } from "@/server/services/project-service";
 import { assertPermission, assertProjectAccess } from "@/server/services/authorization-service";
+import { deleteAttachmentFiles } from "@/server/services/upload-service";
 import type { Actor } from "@/server/session";
 
 const PROJECT_ID = "33333333-3333-4333-8333-333333333333";
@@ -133,6 +139,7 @@ describe("project service", () => {
   it("update dan delete memakai policy owner/admin", async () => {
     vi.mocked(updateProjectRecord).mockResolvedValue(project);
     vi.mocked(deleteProjectRecord).mockResolvedValue(project);
+    vi.mocked(listAttachmentPublicIds).mockResolvedValue(["file-1"]);
 
     await updateProject(actor, "p1", { name: "Baru" });
     expect(assertProjectAccess).toHaveBeenCalledWith(actor, "p1", { ownerOrAdmin: true });
@@ -140,6 +147,8 @@ describe("project service", () => {
 
     expect(await deleteProject(actor, "p1")).toEqual({ id: "p1" });
     expect(deleteProjectRecord).toHaveBeenCalledWith("p1");
+    expect(listAttachmentPublicIds).toHaveBeenCalledWith({ task: { projectId: "p1" } });
+    expect(deleteAttachmentFiles).toHaveBeenCalledWith(["file-1"]);
   });
 });
 

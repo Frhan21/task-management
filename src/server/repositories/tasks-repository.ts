@@ -24,6 +24,7 @@ export async function listProjectTasks(projectId: string, filters: TaskFilters =
       assigneeId: filters.assigneeId === UNASSIGNED ? null : filters.assigneeId,
       ...(contains ? { OR: [{ title: contains }, { description: contains }] } : {}),
     },
+    include: { attachments: { orderBy: { createdAt: "asc" } } },
     orderBy: [{ status: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
   });
 }

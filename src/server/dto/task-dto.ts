@@ -1,3 +1,4 @@
+import type { AttachmentDTO } from "@/server/dto/attachment-dto";
 import type { Task, TaskPriority, TaskStatus } from "@/generated/prisma/client";
 
 export type TaskDTO = {
@@ -14,6 +15,9 @@ export type TaskDTO = {
   createdAt: string;
   updatedAt: string;
 };
+
+/** Task di papan, lengkap dengan lampirannya. */
+export type TaskWithAttachmentsDTO = TaskDTO & { attachments: AttachmentDTO[] };
 
 export function toTaskDto(task: Task): TaskDTO {
   return {

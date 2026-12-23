@@ -96,7 +96,8 @@ Ringkas: lihat `docs/ARCHITECTURE.md`. Titik implementasi:
 | DELETE | `/api/v1/tasks/{taskId}`                          | member project  | Hapus task                     |
 | PATCH  | `/api/v1/tasks/{taskId}/status`                   | member project  | Pindah status (`from`, `status`); 409 bila `from` usang |
 | POST   | `/api/v1/tasks/{taskId}/attachments`              | member project  | Upload lampiran                |
-| DELETE | `/api/v1/attachments/{attachmentId}`              | uploader/owner  | Hapus lampiran                 |
+| GET    | `/api/v1/attachments/{attachmentId}`              | member project  | Buka atau unduh lampiran       |
+| DELETE | `/api/v1/attachments/{attachmentId}`              | uploader/owner/admin | Hapus lampiran            |
 
 Halaman (Server Component): `/login`, `/register`, `/dashboard`, `/projects`,
 `/projects/[projectId]`, `/settings`.
@@ -127,7 +128,7 @@ Checklist ini yang dipakai saat review / demo. Setiap poin harus ter-cover test 
 - [x] Buat project → project muncul di daftar, owner otomatis jadi anggota role `OWNER`.
 - [x] Tambah anggota via email terdaftar → anggota bisa membuka project.
 - [x] Hapus anggota → anggota lama tidak bisa lagi membuka project.
-- [ ] Hapus project → task & attachment ikut terhapus (cascade) dan file dihapus dari Cloudinary.
+- [x] Hapus project → task & attachment ikut terhapus (cascade) dan file dihapus dari Cloudinary.
 
 ### Task
 
@@ -139,11 +140,11 @@ Checklist ini yang dipakai saat review / demo. Setiap poin harus ter-cover test 
 
 ### Lampiran
 
-- [ ] Upload PDF/PNG ≤ 2 MB berhasil, chip lampiran muncul di kartu task.
-- [ ] Upload file > 2 MB ditolak di server (bukan hanya client) dengan 413.
-- [ ] Upload tipe terlarang (mis. `.exe`) ditolak di server.
-- [ ] Download lampiran hanya untuk anggota project.
-- [ ] Hapus attachment menghapus file di Cloudinary.
+- [x] Upload PDF/PNG ≤ 2 MB berhasil, chip lampiran muncul di kartu task.
+- [x] Upload file > 2 MB ditolak di server (bukan hanya client) dengan 413.
+- [x] Upload tipe terlarang (mis. `.exe`) ditolak di server.
+- [x] Download lampiran hanya untuk anggota project.
+- [x] Hapus attachment menghapus file di Cloudinary.
 
 ### UI
 
