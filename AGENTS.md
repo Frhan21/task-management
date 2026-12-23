@@ -7,22 +7,64 @@ Aturan kerja agent untuk pengembangan aplikasi **Task Management**. Baca dokumen
 | File                          | Isi                                                                                                                                                                                         |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `docs/PRD.md`                 | PRD: tujuan, ruang lingkup, kebutuhan fungsional (F-\*), peran & hak akses, alur utama                                                                                                      |
-| `docs/IMPLEMENTATION-PLAN.md` | Rencana implementasi: fase P0–P11, matriks versi, desain auth, modul & endpoint, **acceptance criteria (§7)**, testing, keamanan, risiko, keputusan terbuka |
+| `docs/IMPLEMENTATION-PLAN.md` | Rencana implementasi: fase P0–P11, matriks versi, desain auth, modul & endpoint, **acceptance criteria**, testing, keamanan, risiko, keputusan terbuka |
 | `docs/ROADMAP.md`            | Checklist progres per fase P0–P11 (sumber kebenaran status pengerjaan — **jangan** tulis progres di README) |
 | `docs/ARCHITECTURE.md`        | Arsitektur sistem, stack (dikunci), kebutuhan non-fungsional                                                                                                                                |
 | `docs/database/SCHEMA.dbml`   | Skema database visual kanonis (selaras `docs/PRD.md` & `docs/IMPLEMENTATION-PLAN.md`)                                                    |
 | `docs/DESIGN-SYSTEM.md`       | Token warna, tipografi, komponen UI                                                                                                                                                         |
 
-## Workflow Agent (WAJIB)
+## Workflow Agentic (WAJIB)
 
-1. **Fact-finding dulu** — baca file di atas yang relevan, cek env, cari dependensi di kode. Hal yang bisa dicari sendiri **jangan** ditanyakan ke user.
-2. **Rencanakan** — tentukan `feature-slug` (kebab-case) untuk task. Kalau ada keputusan dengan trade-off nyata (pilihan library, skema DB, scope), konfirmasi ke user **sebelum** menulis kode.
-3. **Implement** — kerjakan per fase sesuai `docs/IMPLEMENTATION-PLAN.md §2` (P0–P11). Setiap potongan kerja bersifat _tracer bullet_ vertikal: schema → service → API/UI → test. Jalankan typecheck sering; test suite penuh di akhir.
-4. **Verifikasi & laporkan** — `npm run typecheck`, `lint`, `test`, `build` harus hijau. Tampilkan `git status` + `git diff --stat` + ringkasan hasil.
-5. **Dokumentasi ikut berubah** — jika implementasi menyimpang dari/memperbarui PRD, skema, atau plan, perbarui file terkait di commit yang sama. Jangan ditunda.
-6. **Pelacakan kerja** — untuk task multi-langkah, catat di `docs/issue/<feature-slug>/` (spec + ticket markdown lokal). Lihat `docs/agents/ISSUE-TRACKER.md`.
+> Setiap task agentic — tanpa kecuali — wajib lewat 3 fase berurutan di bawah. **Jangan mulai menulis kode sebelum Fase 1 dan Fase 2 selesai.**
 
-> Untuk fitur besar/belum jelas batasannya, mulai dengan interview ringkas ke user (klarifikasi kebutuhan, bukan fact-finding) sebelum membuat spec di `docs/issue/<feature-slug>/spec.md`.
+### Fase 1 — Planning (`grill`)
+
+Selalu mulai dengan salah satu skill interview:
+
+- `/grill-me` — interview relaks untuk sharpening rencana
+- `/grill-with-docs` — sama, tapi sekalian bikin ADR + glossary (`domain-modeling`) sepanjang jalan
+- `/grilling` — interview penuh dengan design tree multi-round
+
+Aturan fase ini:
+
+- Tentukan **feature-slug** (kebab-case) untuk task ini — ini nanti jadi nama folder di `docs/issue/`
+- Fact finding itu tugas agent (baca codebase, cek env, cari dependensi), **jangan** ditanyakan ke user
+- Fase 1 selesai hanya kalau frontier design tree sudah habis dan user mengonfirmasi shared understanding
+- Output Fase 1: daftar keputusan yang sudah settled
+
+### Fase 2 — Spec & Tickets (`to-spec` → `to-tickets`)
+
+Setelah Fase 1 selesai, jalankan berurutan:
+
+1. **`/to-spec`** — synthesize spec dari hasil interview (tanpa interview ulang). Tentukan seam testing dulu dan konfirmasi ke user. Spec ditulis ke `docs/issue/<feature-slug>/spec.md`
+2. **`/to-tickets`** — pecah spec menjadi tracer-bullet tickets. Quiz granularity + blocking edges ke user, lalu tulis **satu file per ticket** ke `docs/issue/<feature-slug>/issues/<NN>-<slug>.md` (mulai `01`, urut dependency — blocker duluan)
+
+Ticket harus **tracer-bullet vertikal**: potongan tipis tapi lengkap lintas layer (schema → API → UI → test), bukan horizontal per-layer. Format file ticket mengikuti template di `docs/agents/issue-tracker.md`: `What to build`, `Blocked by`, `Status: ready-for-agent`, checklist acceptance criteria.
+
+### Fase 3 — Implementasi (`implement`)
+
+Langsung implementasikan dari ticket + spec:
+
+1. Ambil **frontier ticket** (semua blocker-nya sudah `resolved`) dari `docs/issue/<feature-slug>/issues/`
+2. Kerjakan via `/implement` — panggil `/tdd` di seam yang sudah disepakati, jalankan typecheck sering, test suite penuh sekali di akhir. Repo ini belum punya test framework, jadi saat Fase 2 menentukan seam, konfirmasi ke user dulu apakah perlu setup test runner atau verifikasi lewat lint + build + smoke test
+3. Setelah selesai, panggil `/code-review` untuk review hasil kerja, lalu perbaiki semua temuan
+4. Update file ticket: `Status: resolved` + catat hasil di `## Comments` (atau `## Answer`)
+5. Selesai — **jangan commit otomatis**. Tampilkan `git status` + `git diff --stat` plus ringkasan singkat hasil kerja, lalu tunggu user commit sendiri (lihat `## Git & GitHub (WAJIB)`)
+
+Untuk banyak ticket yang bisa jalan paralel, `/implement-spec` (variant multi-agent + worktree per ticket) boleh dipakai; hasilnya tetap masuk ke branch yang sama.
+
+### Struktur folder issue
+
+```
+docs/issue/
+└── <feature-slug>/          # kebab-case, satu folder per task/fitur
+    ├── spec.md              # output /to-spec
+    ├── map.md               # output /wayfinder (kalau dipakai)
+    └── issues/
+        ├── 01-<slug>.md     # ticket — blocker duluan
+        ├── 02-<slug>.md
+        └── 03-<slug>.md
+```
 
 ## Git & GitHub (WAJIB)
 
@@ -57,7 +99,7 @@ Berhenti dan minta persetujuan. Sebutkan command persisnya, branch tujuan, dan i
 - **Validasi/Form**: Zod 4 + react-hook-form (satu schema untuk form & API)
 - **Data fetching**: halaman publik = Server Component + service; dashboard = axios + TanStack Query + TanStack Table v8 (pagination server-side)
 - **Auth**: NextAuth/Auth.js v5 (Credentials + Google + GitHub), Prisma adapter, JWT di cookie httpOnly
-- **DB**: Prisma ORM 7 (generator `prisma-client` + `@prisma/adapter-pg`) + PostgreSQL
+- **DB**: Prisma ORM 7.10.1 (stabil, di-pin eksplisit — dist-tag `latest` menunjuk 8.x RC; generator `prisma-client` + `@prisma/adapter-pg`) + PostgreSQL
 - **Media**: Cloudinary (lampiran task, foto profil)
 - **Testing**: Vitest + React Testing Library + Playwright (axe untuk a11y)
 - **Deploy**: Vercel + GitHub Actions · **Tooling**: ESLint 9 flat, Prettier, Husky, commitlint, Commitizen

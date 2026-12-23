@@ -19,7 +19,7 @@ Dokumen arsitektur sistem. Versi: 1.0 · Terakhir diperbarui: 2026-06-01
 | Validasi   | Zod 4 + react-hook-form                                                              |
 | Data client| axios + TanStack Query v5 + TanStack Table v8 (pagination server-side)               |
 | Auth       | Auth.js v5 (NextAuth) — Credentials + Google + GitHub, JWT strategy, Prisma adapter   |
-| DB         | PostgreSQL 16 + Prisma 7 (`prisma-client` generator, `@prisma/adapter-pg`)           |
+| DB         | PostgreSQL 16 + Prisma 7.10.1 (stabil, di-pin) — `prisma-client` generator, `@prisma/adapter-pg` |
 | Media      | Cloudinary (lampiran task, foto profil)                                             |
 | Testing    | Vitest + React Testing Library + Playwright (+ axe untuk a11y)                       |
 | Deploy     | Vercel + GitHub Actions                                                              |
@@ -67,6 +67,7 @@ src/
 │       ├── projects/route.ts
 │       ├── projects/[projectId]/route.ts
 │       ├── projects/[projectId]/members/route.ts
+│       ├── projects/[projectId]/members/[userId]/route.ts
 │       ├── projects/[projectId]/tasks/route.ts
 │       ├── tasks/[taskId]/route.ts
 │       ├── tasks/[taskId]/status/route.ts
@@ -80,6 +81,7 @@ src/
 │   ├── db.ts          # Prisma client + adapter
 │   ├── auth.ts        # Auth.js config
 │   ├── auth.config.ts # config yang dipakai proxy.ts (tanpa adapter)
+│   ├── session.ts     # requireActor(): sesi + role/permission terbaru dari DB
 │   ├── services/      # aturan bisnis + otorisasi
 │   ├── repositories/  # query Prisma
 │   └── dto/           # proyeksi data keluar
@@ -90,6 +92,20 @@ src/
 ├── proxy.ts           # proteksi route (Next 16: middleware.ts → proxy.ts)
 └── types/
 ```
+
+Test dipisahkan dari kode aplikasi agar `src/` hanya berisi kode produksi:
+
+```
+tests/
+├── setup.ts           # env test + cleanup React Testing Library
+├── unit/              # logic/service dengan dependency palsu, tanpa DB
+├── integration/       # service/repository + DB dev; data berprefix test_
+└── components/        # React Testing Library + jsdom
+e2e/                   # Playwright; tidak dijalankan oleh Vitest
+```
+
+Vitest hanya membaca `tests/**/*.{test,spec}.{ts,tsx}` melalui `vitest.config.mts`.
+Import test tetap memakai alias `@/` agar perpindahan file tidak mengubah referensi kode.
 
 ## 5. Model Data (ERD ringkas)
 
@@ -143,10 +159,11 @@ Semua list task/project di-query dengan filter keanggotaan, bukan difilter setel
 
 1. Client pilih file → cek ukuran (≤ 2 MB) dan tipe (PDF/PNG/JPG/DOCX) di sisi client untuk UX.
 2. `POST /api/v1/tasks/{taskId}/attachments` dengan `multipart/form-data`.
-3. Server verifikasi ulang ukuran & MIME (client tidak dipercaya), cek keanggotaan project.
-4. Upload ke Cloudinary dengan `resource_type: "raw"` (PDF/DOCX) atau `"image"`, tipe simpan `authenticated` bila bucket privat.
+3. Server cek keanggotaan project, ukuran, jumlah (maks. 10 per task), dan tipe menurut isi file (MIME dari client diabaikan).
+4. Upload ke Cloudinary dengan `resource_type: "raw"` dan `type: "authenticated"` untuk semua tipe, agar isi file persis sama dan tidak bisa dibuka tanpa tanda tangan server.
 5. Simpan metadata ke `attachments` (public_id, url, mime, size, nama asli).
-6. Hapus attachment → hapus record, lalu `cloudinary.uploader.destroy(public_id)`.
+6. `GET /api/v1/attachments/{attachmentId}` mengecek akses lalu mengirim isi file; URL Cloudinary tidak pernah dikirim ke client.
+7. Hapus attachment, task, atau project → hapus record, lalu file di Cloudinary. Kegagalan Cloudinary dicatat di log dan tidak membatalkan request.
 
 Batas 2 MB ditegakkan di server; validasi client hanya lapisan kenyamanan.
 

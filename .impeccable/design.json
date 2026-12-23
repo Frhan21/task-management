@@ -1,0 +1,359 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T06:19:07.312Z",
+  "title": "Design System: Task Management",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground Abu Terang",
+        "canonical": "oklch(0.965 0.004 155)",
+        "dark": "oklch(0.17 0.01 158)",
+        "tonalRamp": [
+          "oklch(15% 0.001 155)",
+          "oklch(25% 0.002 155)",
+          "oklch(35% 0.003 155)",
+          "oklch(45% 0.003 155)",
+          "oklch(55% 0.004 155)",
+          "oklch(68% 0.003 155)",
+          "oklch(80% 0.002 155)",
+          "oklch(92% 0.001 155)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Panel Putih",
+        "canonical": "oklch(1 0 0)",
+        "dark": "oklch(0.21 0.01 158)",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(25% 0.000 0)",
+          "oklch(35% 0.000 0)",
+          "oklch(45% 0.000 0)",
+          "oklch(55% 0.000 0)",
+          "oklch(68% 0.000 0)",
+          "oklch(80% 0.000 0)",
+          "oklch(92% 0.000 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Teks",
+        "canonical": "oklch(0.2 0.012 160)",
+        "dark": "oklch(0.95 0.006 158)",
+        "tonalRamp": [
+          "oklch(15% 0.004 160)",
+          "oklch(25% 0.006 160)",
+          "oklch(35% 0.008 160)",
+          "oklch(45% 0.010 160)",
+          "oklch(55% 0.012 160)",
+          "oklch(68% 0.009 160)",
+          "oklch(80% 0.007 160)",
+          "oklch(92% 0.004 160)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Teks Sekunder",
+        "canonical": "oklch(0.48 0.012 160)",
+        "dark": "oklch(0.72 0.012 158)",
+        "tonalRamp": [
+          "oklch(15% 0.004 160)",
+          "oklch(25% 0.006 160)",
+          "oklch(35% 0.008 160)",
+          "oklch(45% 0.010 160)",
+          "oklch(55% 0.012 160)",
+          "oklch(68% 0.009 160)",
+          "oklch(80% 0.007 160)",
+          "oklch(92% 0.004 160)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Garis",
+        "canonical": "oklch(0.91 0.005 158)",
+        "dark": "oklch(1 0 0 / 9%)",
+        "tonalRamp": [
+          "oklch(15% 0.002 158)",
+          "oklch(25% 0.002 158)",
+          "oklch(35% 0.003 158)",
+          "oklch(45% 0.004 158)",
+          "oklch(55% 0.005 158)",
+          "oklch(68% 0.004 158)",
+          "oklch(80% 0.003 158)",
+          "oklch(92% 0.002 158)"
+        ]
+      },
+      "brand": {
+        "role": "primary",
+        "displayName": "Hijau Hutan",
+        "canonical": "oklch(0.43 0.09 158)",
+        "dark": "oklch(0.74 0.14 158)",
+        "tonalRamp": [
+          "oklch(15% 0.029 158)",
+          "oklch(25% 0.044 158)",
+          "oklch(35% 0.059 158)",
+          "oklch(45% 0.075 158)",
+          "oklch(55% 0.090 158)",
+          "oklch(68% 0.070 158)",
+          "oklch(80% 0.052 158)",
+          "oklch(92% 0.033 158)"
+        ]
+      },
+      "brand-tint": {
+        "role": "primary",
+        "displayName": "Tint Hijau",
+        "canonical": "oklch(0.94 0.025 158)",
+        "dark": "oklch(0.3 0.04 158)",
+        "tonalRamp": [
+          "oklch(15% 0.008 158)",
+          "oklch(25% 0.012 158)",
+          "oklch(35% 0.016 158)",
+          "oklch(45% 0.021 158)",
+          "oklch(55% 0.025 158)",
+          "oklch(68% 0.019 158)",
+          "oklch(80% 0.014 158)",
+          "oklch(92% 0.009 158)"
+        ]
+      },
+      "hero": {
+        "role": "primary",
+        "displayName": "Sorotan Hijau",
+        "canonical": "oklch(0.46 0.1 158)",
+        "dark": "oklch(0.4 0.09 158)",
+        "tonalRamp": [
+          "oklch(15% 0.032 158)",
+          "oklch(25% 0.049 158)",
+          "oklch(35% 0.066 158)",
+          "oklch(45% 0.083 158)",
+          "oklch(55% 0.100 158)",
+          "oklch(68% 0.078 158)",
+          "oklch(80% 0.057 158)",
+          "oklch(92% 0.037 158)"
+        ]
+      },
+      "hero-deep": {
+        "role": "primary",
+        "displayName": "Sorotan Hijau Gelap",
+        "canonical": "oklch(0.29 0.065 162)",
+        "dark": "oklch(0.24 0.05 162)",
+        "tonalRamp": [
+          "oklch(15% 0.021 162)",
+          "oklch(25% 0.032 162)",
+          "oklch(35% 0.043 162)",
+          "oklch(45% 0.054 162)",
+          "oklch(55% 0.065 162)",
+          "oklch(68% 0.051 162)",
+          "oklch(80% 0.037 162)",
+          "oklch(92% 0.024 162)"
+        ]
+      },
+      "focus": {
+        "role": "accent",
+        "displayName": "Cincin Fokus",
+        "canonical": "oklch(0.55 0.12 158)",
+        "dark": "oklch(0.74 0.14 158)",
+        "tonalRamp": [
+          "oklch(15% 0.038 158)",
+          "oklch(25% 0.059 158)",
+          "oklch(35% 0.079 158)",
+          "oklch(45% 0.100 158)",
+          "oklch(55% 0.120 158)",
+          "oklch(68% 0.093 158)",
+          "oklch(80% 0.069 158)",
+          "oklch(92% 0.045 158)"
+        ]
+      },
+      "danger": {
+        "role": "accent",
+        "displayName": "Merah Bahaya",
+        "canonical": "oklch(0.55 0.2 27)",
+        "dark": "oklch(0.7 0.16 25)",
+        "tonalRamp": [
+          "oklch(15% 0.064 27)",
+          "oklch(25% 0.098 27)",
+          "oklch(35% 0.132 27)",
+          "oklch(45% 0.166 27)",
+          "oklch(55% 0.200 27)",
+          "oklch(68% 0.156 27)",
+          "oklch(80% 0.115 27)",
+          "oklch(92% 0.074 27)"
+        ]
+      },
+      "status-todo": {
+        "role": "accent",
+        "displayName": "Status To Do",
+        "canonical": "oklch(0.94 0.006 158)",
+        "dark": "oklch(0.28 0.008 158)",
+        "tonalRamp": [
+          "oklch(15% 0.002 158)",
+          "oklch(25% 0.003 158)",
+          "oklch(35% 0.004 158)",
+          "oklch(45% 0.005 158)",
+          "oklch(55% 0.006 158)",
+          "oklch(68% 0.005 158)",
+          "oklch(80% 0.003 158)",
+          "oklch(92% 0.002 158)"
+        ]
+      },
+      "status-progress": {
+        "role": "accent",
+        "displayName": "Status In Progress",
+        "canonical": "oklch(0.95 0.06 85)",
+        "dark": "oklch(0.32 0.06 75)",
+        "tonalRamp": [
+          "oklch(15% 0.019 85)",
+          "oklch(25% 0.029 85)",
+          "oklch(35% 0.040 85)",
+          "oklch(45% 0.050 85)",
+          "oklch(55% 0.060 85)",
+          "oklch(68% 0.047 85)",
+          "oklch(80% 0.034 85)",
+          "oklch(92% 0.022 85)"
+        ]
+      },
+      "status-review": {
+        "role": "accent",
+        "displayName": "Status In Review",
+        "canonical": "oklch(0.94 0.035 245)",
+        "dark": "oklch(0.31 0.06 250)",
+        "tonalRamp": [
+          "oklch(15% 0.011 245)",
+          "oklch(25% 0.017 245)",
+          "oklch(35% 0.023 245)",
+          "oklch(45% 0.029 245)",
+          "oklch(55% 0.035 245)",
+          "oklch(68% 0.027 245)",
+          "oklch(80% 0.020 245)",
+          "oklch(92% 0.013 245)"
+        ]
+      },
+      "status-done": {
+        "role": "accent",
+        "displayName": "Status Done",
+        "canonical": "oklch(0.94 0.045 158)",
+        "dark": "oklch(0.32 0.06 158)",
+        "tonalRamp": [
+          "oklch(15% 0.014 158)",
+          "oklch(25% 0.022 158)",
+          "oklch(35% 0.030 158)",
+          "oklch(45% 0.037 158)",
+          "oklch(55% 0.045 158)",
+          "oklch(68% 0.035 158)",
+          "oklch(80% 0.026 158)",
+          "oklch(92% 0.017 158)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Geist",
+        "purpose": "Judul halaman, judul panel, angka statistik (tabular-nums).",
+        "fontFamily": "Geist, sans-serif"
+      },
+      "body": {
+        "displayName": "Geist",
+        "purpose": "Teks isi, label form, meta, tabel.",
+        "fontFamily": "Geist, sans-serif"
+      },
+      "mono": {
+        "displayName": "Geist Mono",
+        "purpose": "Kode, id, dan data terukur saja.",
+        "fontFamily": "Geist Mono, monospace"
+      }
+    },
+    "shadows": [
+      {
+        "name": "none-panel",
+        "value": "none",
+        "purpose": "Panel datar: dipisahkan garis 1px di atas ground abu, bukan bayangan."
+      },
+      {
+        "name": "lift-hover",
+        "value": "0 10px 24px -14px oklch(0.3 0.06 158 / 30%)",
+        "purpose": "Kartu project/task saat hover."
+      },
+      {
+        "name": "lift-drag",
+        "value": "0 18px 36px -12px oklch(0.2 0.03 158 / 30%)",
+        "purpose": "Kartu task yang sedang di-drag."
+      },
+      {
+        "name": "dialog",
+        "value": "0 24px 48px -16px oklch(0.17 0.01 158 / 25%)",
+        "purpose": "Dialog di atas overlay 40% tanpa blur."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-soft",
+        "value": "cubic-bezier(0.2, 0.7, 0.3, 1)",
+        "purpose": "Easing standar transisi state dan entrance kartu."
+      },
+      {
+        "name": "plate-deal",
+        "value": "500ms cubic-bezier(0.2, 0.7, 0.3, 1)",
+        "purpose": "Momen tunggal: lajur preview papan muncul berurutan di halaman auth."
+      },
+      {
+        "name": "bar-grow",
+        "value": "500ms ease-out",
+        "purpose": "Tinggi pil grafik tenggat saat data berubah."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tombol Utama",
+      "kind": "button",
+      "html": "<button class=\"tm-btn-primary\">Project baru</button>",
+      "css": ".tm-btn-primary{background:var(--primary);color:var(--primary-foreground);border-radius:999px;height:40px;padding:0 20px;font-weight:500;border:1px solid transparent;box-shadow:0 1px 2px 0 oklch(0.2 0.05 158/20%);transition:background-color 150ms}.tm-btn-primary:hover{background:color-mix(in oklch,var(--primary),transparent 12%)}.tm-btn-primary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Tombol Garis",
+      "kind": "button",
+      "html": "<button class=\"tm-btn-outline\">Lihat project</button>",
+      "css": ".tm-btn-outline{background:var(--card);color:var(--foreground);border:1px solid color-mix(in oklch,var(--foreground),transparent 85%);border-radius:999px;height:40px;padding:0 20px;font-weight:500}.tm-btn-outline:hover{background:var(--secondary)}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "html": "<div class=\"tm-field\"><label>Email</label><input placeholder=\"nama@perusahaan.com\" /></div>",
+      "css": ".tm-field{display:flex;flex-direction:column;gap:6px}.tm-field label{font-size:0.875rem;font-weight:500;color:var(--foreground)}.tm-field input{height:44px;border:1px solid var(--input);border-radius:20px;background:var(--card);padding:0 14px;font-size:0.875rem;color:var(--foreground)}.tm-field input:focus-visible{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklch,var(--ring),transparent 80%);outline:none}.tm-field input[aria-invalid]{border-color:var(--destructive)}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "html": "<span class=\"tm-status\">In Progress</span>",
+      "css": ".tm-status{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:999px;background:var(--status-progress);color:var(--status-progress-ink);font-size:0.75rem;font-weight:500}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "html": "<section class=\"tm-panel\"><h2>Progress</h2></section>",
+      "css": ".tm-panel{background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:25px;padding:20px}.tm-panel h2{font-size:1rem;font-weight:600;letter-spacing:-0.01em}"
+    },
+    {
+      "name": "Kartu Sorotan",
+      "kind": "card",
+      "html": "<div class=\"tm-hero\"><p>Total task</p><strong>24</strong></div>",
+      "css": ".tm-hero{background:radial-gradient(120% 120% at 15% 0%,var(--hero) 0%,var(--hero-deep) 100%);color:var(--hero-foreground);border-radius:25px;padding:20px}.tm-hero strong{display:block;font-size:3rem;font-weight:600;letter-spacing:-0.04em;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Item Sidebar",
+      "kind": "nav",
+      "html": "<a class=\"tm-nav tm-nav-active\">Dashboard</a>",
+      "css": ".tm-nav{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:20px;font-size:0.875rem;color:var(--sidebar-foreground)}.tm-nav-active{background:var(--sidebar-accent);color:var(--sidebar-accent-foreground);font-weight:600}"
+    }
+  ]
+}

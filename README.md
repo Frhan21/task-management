@@ -10,7 +10,7 @@ Dibangun sebagai technical test fullstack.
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io)
+[![Prisma](https://img.shields.io/badge/Prisma-7.10.1-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Auth.js](https://img.shields.io/badge/Auth.js-v5-5B4FE9)](https://authjs.dev)
 [![Bun](https://img.shields.io/badge/Bun-1.4-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
@@ -148,7 +148,13 @@ Struktur saat ini + folder target yang menyusul pada fase P1–P11:
 │   │   ├── validation/            # [P2+] schema Zod
 │   │   └── cloudinary.ts          # [P8] upload lampiran
 │   └── proxy.ts                   # [P2] proteksi route (Next 16)
-├── e2e/, vitest.config.mts, playwright.config.ts
+├── tests/
+│   ├── setup.ts                   # setup Vitest + cleanup Testing Library
+│   ├── unit/                      # unit test tanpa DB
+│   ├── integration/               # integrasi service/repository + DB dev
+│   └── components/                # React Testing Library
+├── vitest.config.mts              # include tests/ dan setup tests/setup.ts
+├── playwright.config.ts           # testDir e2e/
 ├── AGENTS.md                      # aturan kerja agent
 └── .env.example
 ```
@@ -199,7 +205,7 @@ Lihat [`.env.example`](.env.example). Isi `.env.local` (tidak di-commit):
 | `bun run start` | Menjalankan hasil build |
 | `bun run lint` | ESLint |
 | `bun run typecheck` | `tsc --noEmit` |
-| `bun run test` | Vitest (unit + integrasi) |
+| `bun run test` | Vitest (unit + integrasi + komponen) |
 | `bun run test:e2e` | Playwright (chromium; dev server otomatis dijalankan) |
 | `bun run format` / `format:check` | Prettier (write / check) |
 | `bunx prisma generate` | Regenerate Prisma Client |
@@ -223,7 +229,8 @@ Daftar lengkap + aturan akses: [`docs/IMPLEMENTATION-PLAN.md §6`](docs/IMPLEMEN
 | `PATCH` `DELETE` | `/tasks/{taskId}` | member project |
 | `PATCH` | `/tasks/{taskId}/status` | member project |
 | `POST` | `/tasks/{taskId}/attachments` | member project |
-| `DELETE` | `/attachments/{attachmentId}` | uploader / owner |
+| `GET` | `/attachments/{attachmentId}` | member project |
+| `DELETE` | `/attachments/{attachmentId}` | uploader / owner / admin |
 
 ## 📚 Dokumentasi
 

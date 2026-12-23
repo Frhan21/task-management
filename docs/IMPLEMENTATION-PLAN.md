@@ -36,7 +36,7 @@ Fase P1–P4 adalah fondasi; P5 bisa berjalan paralel dengan P3/P4.
 | typescript       | 5.x    | `strict: true`                           |
 | tailwindcss      | 4.x    | CSS-first config                         |
 | zod              | 4.x    | satu schema untuk form & API             |
-| prisma           | 7.x    | generator `prisma-client` + adapter-pg   |
+| prisma           | 7.10.1  | **stabil** — generator `prisma-client` + `@prisma/adapter-pg`. Dist-tag `latest` sekarang menunjuk 8.x RC, jadi versi **di-pin eksplisit**; jangan pakai `bun add prisma` tanpa versi |
 | next-auth        | 5.x    | beta line v5                             |
 | @tanstack/react-query | 5.x |                                          |
 | @tanstack/react-table  | 8.x | **pin v8**, jangan v9 alpha              |
@@ -46,17 +46,32 @@ Fase P1–P4 adalah fondasi; P5 bisa berjalan paralel dengan P3/P4.
 
 ## 4. Struktur Folder
 
-Lihat `docs/ARCHITECTURE.md §4` (canonical).
+Lihat `docs/ARCHITECTURE.md` (canonical).
 
 ## 5. Desain Auth
 
-Ringkas: lihat `docs/ARCHITECTURE.md §7`. Titik implementasi:
+Ringkas: lihat `docs/ARCHITECTURE.md`. Titik implementasi:
 
-- `src/server/auth.config.ts` — konfigurasi Auth.js tanpa adapter (dipakai `proxy.ts`).
-- `src/server/auth.ts` — konfigurasi penuh + adapter Prisma + callback sign-in yang menangani
-  pembuatan akun OAuth pertama.
+- `src/server/auth.config.ts` — konfigurasi Auth.js (dipakai `proxy.ts`): providers, callback
+  jwt/session, callback `signIn` yang menolak email provider tidak terverifikasi, event
+  `signOut` yang mencabut refresh token.
+- `src/server/auth.ts` — konfigurasi penuh + **adapter kustom** `src/server/auth-adapter.ts`
+  (bukan `@auth/prisma-adapter`: skema kita tak punya model Session/VerificationToken dan User
+  wajib `roleId`+`username`).
+- Sesi (D13): cookie JWT 7 hari sebagai amplop; sesi aktif terbatas idle 15 menit (`rfe` di
+  token). Rotasi refresh token di `refresh-token-service.ts` — hash SHA-256 di tabel
+  `refresh_token`, grace rotasi 30s, replay di luar grace mencabut semua token user. Berlaku
+  untuk semua jalur login (Credentials, Google, GitHub).
+- Rotasi hanya di `proxy.ts` (matcher mencakup `/api/v1`), karena `auth()` di route handler dan
+  Server Component membuang `Set-Cookie`. Di sana token hanya diverifikasi. Cookie dikirim hanya
+  bila token dirotasi, agar response lambat tidak menimpa token baru.
+- Linking via email (`allowDangerousEmailAccountLinking`) hanya aktif karena `signIn` callback
+  menolak profil dengan email tidak terverifikasi; GitHub dioverride memakai `/user/emails`
+  (email primary + flag `verified`). Token akses/refresh provider tidak disimpan di `accounts`.
+- Menautkan akun password menghapus password dan semua refresh token-nya dalam satu transaksi
+  (`oauth-service.ts`), karena email saat mendaftar tidak diverifikasi.
 - `src/lib/validation/auth.ts` — `registerSchema`, `loginSchema`.
-- Password hashing: argon2id (fallback bcrypt) di `src/server/services/auth-service.ts`.
+- Password hashing: bcrypt cost 12 (bcryptjs) di `src/server/services/auth-service.ts`.
 - `AUTH_SECRET` wajib ada di `.env.local` (lihat `.env.example`).
 
 ## 6. Modul & Endpoint
@@ -65,20 +80,24 @@ Ringkas: lihat `docs/ARCHITECTURE.md §7`. Titik implementasi:
 | ------ | ------------------------------------------------- | --------------- | ----------------------------- |
 | POST   | `/api/v1/auth/register`                           | publik          | Buat akun email/password       |
 | GET    | `/api/v1/me`                                      | session         | Profil user + permission       |
+| GET    | `/api/v1/users`                                   | user:manage     | Daftar user                    |
+| PATCH  | `/api/v1/users/{userId}`                          | user:manage     | Ubah role (bukan diri sendiri) |
+| DELETE | `/api/v1/users/{userId}`                          | user:manage     | Hapus user, alihkan datanya    |
 | GET    | `/api/v1/projects`                                | session         | List project milik/followed   |
 | POST   | `/api/v1/projects`                                | session         | Buat project                   |
-| GET    | `/api/v1/projects/{projectId}`                    | member project  | Detail + member + task         |
+| GET    | `/api/v1/projects/{projectId}`                    | member project  | Detail + anggota               |
 | PATCH  | `/api/v1/projects/{projectId}`                    | owner/admin     | Ubah nama/deskripsi            |
 | DELETE | `/api/v1/projects/{projectId}`                    | owner/admin     | Hapus project                  |
 | POST   | `/api/v1/projects/{projectId}/members`            | owner/admin     | Tambah anggota                 |
 | DELETE | `/api/v1/projects/{projectId}/members/{userId}`   | owner/admin     | Hapus anggota                  |
-| GET    | `/api/v1/projects/{projectId}/tasks`              | member project  | List task (filter/search)      |
+| GET    | `/api/v1/projects/{projectId}/tasks`              | member project  | List task (`q`, `assigneeId`, `priority`, `status`) |
 | POST   | `/api/v1/projects/{projectId}/tasks`              | member project  | Buat task                      |
 | PATCH  | `/api/v1/tasks/{taskId}`                          | member project  | Ubah task                      |
 | DELETE | `/api/v1/tasks/{taskId}`                          | member project  | Hapus task                     |
-| PATCH  | `/api/v1/tasks/{taskId}/status`                   | member project  | Pindah status                  |
+| PATCH  | `/api/v1/tasks/{taskId}/status`                   | member project  | Pindah status (`from`, `status`); 409 bila `from` usang |
 | POST   | `/api/v1/tasks/{taskId}/attachments`              | member project  | Upload lampiran                |
-| DELETE | `/api/v1/attachments/{attachmentId}`              | uploader/owner  | Hapus lampiran                 |
+| GET    | `/api/v1/attachments/{attachmentId}`              | member project  | Buka atau unduh lampiran       |
+| DELETE | `/api/v1/attachments/{attachmentId}`              | uploader/owner/admin | Hapus lampiran            |
 
 Halaman (Server Component): `/login`, `/register`, `/dashboard`, `/projects`,
 `/projects/[projectId]`, `/settings`.
@@ -93,39 +112,39 @@ Checklist ini yang dipakai saat review / demo. Setiap poin harus ter-cover test 
 - [ ] Register dengan email/username duplikat → 409 + pesan jelas.
 - [ ] Login dengan kredensial salah → 401, tidak membocorkan apakah email terdaftar.
 - [ ] Login Google & GitHub berhasil → sesi cookie httpOnly terbentuk.
-- [ ] OAuth dengan email baru → user + `accounts` otomatis dibuat, tidak duplikat.
-- [ ] OAuth dengan email yang sudah ada → memakai user yang sama (tidak creates duplikat).
-- [ ] Logout → cookie dihapus, `refresh_token` dicabut (`revoked_at` terisi).
-- [ ] Akses halaman tanpa sesi → redirect `/login`.
+- [x] OAuth dengan email baru → user + `accounts` otomatis dibuat, tidak duplikat.
+- [x] OAuth dengan email yang sudah ada → memakai user yang sama (tidak creates duplikat).
+- [x] Logout → cookie dihapus, `refresh_token` dicabut (`revoked_at` terisi).
+- [x] Akses halaman tanpa sesi → redirect `/login`.
 
 ### Role & permission
 
-- [ ] Admin bisa buka `/settings` dan daftar user; Member mendapat 403.
-- [ ] User non-anggota project mendapat 403 saat membuka task project tersebut.
-- [ ] Permission dicek di service (bukan hanya UI) — request langsung ke API tetap ditolak.
+- [x] Admin bisa buka `/settings` dan daftar user; Member mendapat 403.
+- [x] User non-anggota project mendapat 403 saat membuka task project tersebut.
+- [x] Permission dicek di service (bukan hanya UI) — request langsung ke API tetap ditolak.
 
 ### Project
 
-- [ ] Buat project → project muncul di daftar, owner otomatis jadi anggota role `OWNER`.
-- [ ] Tambah anggota via email terdaftar → anggota bisa membuka project.
-- [ ] Hapus anggota → anggota lama tidak bisa lagi membuka task.
-- [ ] Hapus project → task & attachment ikut terhapus (cascade) dan file dihapus dari Cloudinary.
+- [x] Buat project → project muncul di daftar, owner otomatis jadi anggota role `OWNER`.
+- [x] Tambah anggota via email terdaftar → anggota bisa membuka project.
+- [x] Hapus anggota → anggota lama tidak bisa lagi membuka project.
+- [x] Hapus project → task & attachment ikut terhapus (cascade) dan file dihapus dari Cloudinary.
 
 ### Task
 
-- [ ] Buat task dengan judul, deskripsi, assignee, prioritas, due date → tampil di kolom To Do.
-- [ ] Task tanpa assignee tetap bisa dibuat.
-- [ ] Ubah status hanya boleh ke status yang valid (To Do ↔ In Progress ↔ In Review ↔ Done).
-- [ ] Transisi status tidak valid → 400/422 dengan pesan jelas.
-- [ ] Edit dan hapus task hanya oleh anggota project.
+- [x] Buat task dengan judul, deskripsi, assignee, prioritas, due date → tampil di kolom To Do.
+- [x] Task tanpa assignee tetap bisa dibuat.
+- [x] Ubah status hanya boleh ke status yang valid (tabel transisi di `docs/agents/DOMAIN.md §4`).
+- [x] Transisi status tidak valid → 400 dengan pesan jelas.
+- [x] Edit dan hapus task hanya oleh anggota project.
 
 ### Lampiran
 
-- [ ] Upload PDF/PNG ≤ 2 MB berhasil, chip lampiran muncul di kartu task.
-- [ ] Upload file > 2 MB ditolak di server (bukan hanya client) dengan 413.
-- [ ] Upload tipe terlarang (mis. `.exe`) ditolak di server.
-- [ ] Download lampiran hanya untuk anggota project.
-- [ ] Hapus attachment menghapus file di Cloudinary.
+- [x] Upload PDF/PNG ≤ 2 MB berhasil, chip lampiran muncul di kartu task.
+- [x] Upload file > 2 MB ditolak di server (bukan hanya client) dengan 413.
+- [x] Upload tipe terlarang (mis. `.exe`) ditolak di server.
+- [x] Download lampiran hanya untuk anggota project.
+- [x] Hapus attachment menghapus file di Cloudinary.
 
 ### UI
 
@@ -154,6 +173,9 @@ Checklist ini yang dipakai saat review / demo. Setiap poin harus ter-cover test 
 | E2E           | Register → login → buat project → buat task → upload → status | Playwright        |
 | A11y          | Halaman utama & form                                         | axe via Playwright  |
 
+Test disimpan terpisah dari kode produksi: `tests/unit`, `tests/integration`, dan `tests/components`.
+Playwright tetap berada di `e2e`; setup Vitest berada di `tests/setup.ts`.
+
 Seed data untuk test dibuat oleh `prisma/seed.ts` (fixture terpisah untuk test).
 
 ## 9. Keamanan
@@ -181,8 +203,7 @@ Seed data untuk test dibuat oleh `prisma/seed.ts` (fixture terpisah untuk test).
 1. **Status `In Review`** — brief hanya menyebut To Do → In Progress → Done; design reference memakai
    empat kolom. Keputusan sementara: **empat status** (`TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`)
    dengan `IN_REVIEW` opsional. Kalau reviewer menolak, hapus enum nilainya + kolom board.
-2. **Refresh token** — Auth.js v5 dengan JWT tidak_termasuk refresh token bawaan.
-   Implementasi: token rotasi sendiri di tabel `refresh_token`, atau JWT berumur panjang.
-   Saat ini: **JWT berumur pendek + refresh token custom** bila waktu memungkinkan, kalau tidak: JWT 7 hari.
+2. ~~**Refresh token**~~ — diputuskan: sesi idle 15 menit + rotasi refresh token sendiri di tabel
+   `refresh_token` (7 hari), dirotasi hanya di proxy.
 3. **Verifikasi email** — belum masuk v1; bila diwajibkan, tambah tabel `verification_tokens`.
 4. **Paginasi** — TanStack Table v8 dengan server-side pagination untuk daftar task besar.

@@ -4,12 +4,18 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@custom-variant auth-wide {
+  @media (min-width: 80rem) and (min-height: 45rem) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-geist-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,6 +45,24 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-status-todo: var(--status-todo);
+  --color-status-todo-ink: var(--status-todo-ink);
+  --color-status-progress: var(--status-progress);
+  --color-status-progress-ink: var(--status-progress-ink);
+  --color-status-review: var(--status-review);
+  --color-status-review-ink: var(--status-review-ink);
+  --color-status-done: var(--status-done);
+  --color-status-done-ink: var(--status-done-ink);
+  --color-priority-low: var(--priority-low);
+  --color-priority-low-ink: var(--priority-low-ink);
+  --color-priority-medium: var(--priority-medium);
+  --color-priority-medium-ink: var(--priority-medium-ink);
+  --color-priority-high: var(--priority-high);
+  --color-priority-high-ink: var(--priority-high-ink);
+  --color-rule: var(--rule);
+  --color-hero: var(--hero);
+  --color-hero-deep: var(--hero-deep);
+  --color-hero-foreground: var(--hero-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -49,72 +73,121 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  /* Ground abu terang beraroma hijau; panel putih di atasnya. */
+  --background: oklch(0.965 0.004 155);
+  --foreground: oklch(0.2 0.012 160);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.2 0.012 160);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --popover-foreground: oklch(0.2 0.012 160);
+  /* Satu warna brand: hijau hutan. */
+  --primary: oklch(0.43 0.09 158);
+  --primary-foreground: oklch(0.99 0.005 158);
+  --secondary: oklch(0.95 0.006 158);
+  --secondary-foreground: oklch(0.2 0.012 160);
+  --muted: oklch(0.95 0.006 158);
+  --muted-foreground: oklch(0.48 0.012 160);
+  --accent: oklch(0.94 0.025 158);
+  --accent-foreground: oklch(0.33 0.07 158);
+  --destructive: oklch(0.55 0.2 27);
+  --border: oklch(0.91 0.005 158);
+  --input: oklch(0.87 0.007 158);
+  --ring: oklch(0.55 0.12 158);
+  --rule: oklch(0.2 0.012 160 / 12%);
+  --chart-1: oklch(0.43 0.09 158);
+  --chart-2: oklch(0.68 0.12 158);
+  --chart-3: oklch(0.3 0.06 160);
+  --chart-4: oklch(0.8 0.1 85);
+  --chart-5: oklch(0.7 0.09 245);
+  --radius: 0.875rem;
+
+  /* Kartu sorotan (statistik utama, panel auth). */
+  --hero: oklch(0.46 0.1 158);
+  --hero-deep: oklch(0.29 0.065 162);
+  --hero-foreground: oklch(0.99 0.005 158);
+
+  /* Status: latar lembut + tinta; selalu didampingi ikon dan label. */
+  --status-todo: oklch(0.94 0.006 158);
+  --status-todo-ink: oklch(0.38 0.012 160);
+  --status-progress: oklch(0.95 0.06 85);
+  --status-progress-ink: oklch(0.43 0.09 62);
+  --status-review: oklch(0.94 0.035 245);
+  --status-review-ink: oklch(0.42 0.11 255);
+  --status-done: oklch(0.94 0.045 158);
+  --status-done-ink: oklch(0.38 0.08 158);
+
+  --priority-low: oklch(0.94 0.006 158);
+  --priority-low-ink: oklch(0.38 0.012 160);
+  --priority-medium: oklch(0.95 0.06 85);
+  --priority-medium-ink: oklch(0.43 0.09 62);
+  --priority-high: oklch(0.94 0.035 25);
+  --priority-high-ink: oklch(0.47 0.17 27);
+
+  --sidebar: oklch(0.965 0.004 155);
+  --sidebar-foreground: oklch(0.45 0.012 160);
+  --sidebar-primary: oklch(0.43 0.09 158);
+  --sidebar-primary-foreground: oklch(0.99 0.005 158);
+  --sidebar-accent: oklch(1 0 0);
+  --sidebar-accent-foreground: oklch(0.2 0.012 160);
+  --sidebar-border: oklch(0.91 0.005 158);
+  --sidebar-ring: oklch(0.55 0.12 158);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
+  --background: oklch(0.17 0.01 158);
+  --foreground: oklch(0.95 0.006 158);
+  --card: oklch(0.21 0.01 158);
+  --card-foreground: oklch(0.95 0.006 158);
+  --popover: oklch(0.23 0.01 158);
+  --popover-foreground: oklch(0.95 0.006 158);
+  --primary: oklch(0.74 0.14 158);
+  --primary-foreground: oklch(0.18 0.03 158);
+  --secondary: oklch(0.26 0.01 158);
+  --secondary-foreground: oklch(0.95 0.006 158);
+  --muted: oklch(0.26 0.01 158);
+  --muted-foreground: oklch(0.72 0.012 158);
+  --accent: oklch(0.3 0.04 158);
+  --accent-foreground: oklch(0.9 0.06 158);
+  --destructive: oklch(0.7 0.16 25);
+  --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --ring: oklch(0.74 0.14 158);
+  --rule: oklch(0.95 0.006 158 / 16%);
+  --chart-1: oklch(0.74 0.14 158);
+  --chart-2: oklch(0.55 0.11 158);
+  --chart-3: oklch(0.88 0.08 158);
+  --chart-4: oklch(0.78 0.11 85);
+  --chart-5: oklch(0.72 0.09 245);
+  --radius: 0.875rem;
+
+  --hero: oklch(0.4 0.09 158);
+  --hero-deep: oklch(0.24 0.05 162);
+  --hero-foreground: oklch(0.98 0.008 158);
+
+  --status-todo: oklch(0.28 0.008 158);
+  --status-todo-ink: oklch(0.86 0.008 158);
+  --status-progress: oklch(0.32 0.06 75);
+  --status-progress-ink: oklch(0.92 0.08 85);
+  --status-review: oklch(0.31 0.06 250);
+  --status-review-ink: oklch(0.9 0.05 245);
+  --status-done: oklch(0.32 0.06 158);
+  --status-done-ink: oklch(0.9 0.08 158);
+
+  --priority-low: oklch(0.28 0.008 158);
+  --priority-low-ink: oklch(0.86 0.008 158);
+  --priority-medium: oklch(0.32 0.06 75);
+  --priority-medium-ink: oklch(0.92 0.08 85);
+  --priority-high: oklch(0.33 0.08 25);
+  --priority-high-ink: oklch(0.9 0.06 25);
+
+  --sidebar: oklch(0.17 0.01 158);
+  --sidebar-foreground: oklch(0.72 0.012 158);
+  --sidebar-primary: oklch(0.74 0.14 158);
+  --sidebar-primary-foreground: oklch(0.18 0.03 158);
+  --sidebar-accent: oklch(0.23 0.01 158);
+  --sidebar-accent-foreground: oklch(0.95 0.006 158);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.74 0.14 158);
 }
 
 @layer base {
@@ -123,8 +196,120 @@
   }
   body {
     @apply bg-background text-foreground;
+    text-rendering: optimizeLegibility;
   }
   html {
     @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  ::selection {
+    background-color: var(--ring);
+    color: var(--primary-foreground);
+  }
+  /* Scrollbar ikut palet, bukan bawaan browser. */
+  * {
+    scrollbar-color: var(--border) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+@layer components {
+  /* Arsir: penanda non-warna untuk porsi kosong/belum di chart. */
+  .hatch {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      color-mix(in oklab, var(--muted-foreground) 55%, transparent) 0 2px,
+      transparent 2px 7px
+    );
+  }
+  /* Kartu sorotan: hijau dengan cahaya lembut di sudut, satu-satunya gradien di aplikasi. */
+  .hero-surface {
+    background-color: var(--hero-deep);
+    background-image: radial-gradient(
+      120% 120% at 15% 0%,
+      var(--hero) 0%,
+      color-mix(in oklab, var(--hero) 55%, var(--hero-deep)) 45%,
+      var(--hero-deep) 100%
+    );
+    color: var(--hero-foreground);
+  }
+}
+
+/* Satu momen bergerak: plate status dealt saat halaman auth dibuka. */
+@keyframes plate-deal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes card-deal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plate-deal {
+    animation: plate-deal 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  .card-deal {
+    animation: card-deal 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  /* Pergantian panel login <-> register: slide horizontal satu viewport. */
+  @keyframes auth-slide-in-forward {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes auth-slide-in-back {
+    from {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes auth-fade-out-forward {
+    to {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+  }
+  @keyframes auth-fade-out-back {
+    to {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+  }
+  .auth-panel-in-forward {
+    animation: auth-slide-in-forward 240ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  .auth-panel-in-back {
+    animation: auth-slide-in-back 240ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  .auth-panel-out-forward {
+    animation: auth-fade-out-forward 160ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    pointer-events: none;
+  }
+  .auth-panel-out-back {
+    animation: auth-fade-out-back 160ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    pointer-events: none;
   }
 }

@@ -24,18 +24,22 @@ Sumber kebenaran skema: `docs/database/SCHEMA.dbml`.
 1. **Satu task hanya punya satu project.** Task tanpa project tidak valid.
 2. **Akses project terbatas** — user hanya dapat melihat dan mengubah task dari project tempat
    ia menjadi anggota. Admin melihat semua project.
-3. **Transisi status** hanya ke status yang valid dalam alur; tidak boleh melompati status
-   (kecuali Admin boleh memindahkan bebas).
-4. **Assignee harus anggota project.** Task tidak bisa di-assign ke user di luar project.
-5. **Lampiran maksimal 2 MB** dan tipe yang diizinkan: PDF, PNG, JPG, DOCX. Aturan ditegakkan
-   di server.
+3. **Transisi status** maju satu langkah dan mundur bebas; `IN_REVIEW` opsional, jadi
+   `IN_PROGRESS` → `DONE` diizinkan. Admin sistem boleh memindahkan bebas.
+4. **Assignee harus anggota project.** Task tidak bisa di-assign ke user di luar project;
+   menghapus anggota mengosongkan assignee task miliknya di project itu.
+5. **Lampiran maksimal 2 MB**, 10 per task, dan tipe yang diizinkan: PDF, PNG, JPG, DOCX. Aturan
+   ditegakkan di server. Semua anggota project bisa membukanya; hanya pengunggah, owner project,
+   atau Admin yang bisa menghapusnya.
 6. **Hapus project** menghapus seluruh task, attachment, dan keanggotaan di dalamnya
    (cascade), termasuk file di Cloudinary.
-7. **Hapus user** tidak menghapus proyek yang ia miliki; proyek dialihkan ke Admin pertama
-   atau ditransfer manual.
+7. **Hapus user** tidak menghapus pekerjaannya: project, task buatan, dan lampiran dialihkan ke
+   Admin yang menghapus, dan task yang ditugaskan kepadanya menjadi tanpa assignee. Admin tidak
+   bisa menghapus akunnya sendiri.
 8. **Password tidak pernah ditampilkan kembali** dan hanya disimpan sebagai hash.
 9. **Satu email = satu user.** Akun OAuth yang email-nya sudah terdaftar akan
-   ditautkan ke user tersebut, bukan membuat user baru.
+   ditautkan ke user tersebut, bukan membuat user baru. Bila akun itu punya password, password dan
+   semua sesinya dihapus: email saat mendaftar tidak diverifikasi, sedangkan provider memverifikasinya.
 
 ## 3. Entitas & hubungan
 
@@ -59,6 +63,14 @@ TODO ──▶ IN_PROGRESS ──▶ IN_REVIEW ──▶ DONE
   ▲            │             │            │
   └────────────┴─────────────┴────────────┘   (kembali: reopened oleh Admin/Member)
 ```
+
+| Dari | Boleh ke |
+| --- | --- |
+| `TODO` | `IN_PROGRESS` |
+| `IN_PROGRESS` | `TODO`, `IN_REVIEW`, `DONE` |
+| `IN_REVIEW` | `TODO`, `IN_PROGRESS`, `DONE` |
+| `DONE` | `TODO`, `IN_PROGRESS`, `IN_REVIEW` |
+
 Setiap transisi memicu pencatatan `updated_at`; riwayat transisi penuh (audit trail)
 belum ada di v1.
 
