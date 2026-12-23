@@ -36,6 +36,23 @@ async function login(page: Page, address: string, password: string) {
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 }
 
+// Dengan cacheComponents, halaman dashboard tetap ada di DOM (tersembunyi) setelah
+// navigasi — termasuk link ke project. Selalu tunggu halaman Project tampil dan
+// pilih hanya elemen yang terlihat.
+async function openProjects(page: Page) {
+  await page.getByRole("link", { name: "Project", exact: true }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page.getByRole("heading", { name: "Project", level: 1 })).toBeVisible();
+}
+
+async function openProject(page: Page, name: string) {
+  await page
+    .getByRole("link", { name: new RegExp(name) })
+    .filter({ visible: true })
+    .first()
+    .click();
+}
+
 async function data<T>(api: APIRequestContext, path: string): Promise<T> {
   return ((await (await api.get(path)).json()) as { data: T }).data;
 }
@@ -88,14 +105,12 @@ test("project: buat, tambah anggota, anggota membuka, lalu dikeluarkan", async (
 }) => {
   const name = `${PREFIX} Rilis`;
   await login(page, email("owner"), PASSWORD);
-  await page.getByRole("link", { name: "Project", exact: true }).click();
-  // Dashboard juga punya tombol "Buat project" — tunggu navigasi selesai dulu.
-  await expect(page).toHaveURL(/\/projects$/);
+  await openProjects(page);
   await page.getByRole("button", { name: "Buat project" }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Nama project").fill(name);
   await form.getByRole("button", { name: "Buat project" }).click();
-  await page.getByRole("link", { name: new RegExp(name) }).click();
+  await openProject(page, name);
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   const projectUrl = page.url();
 
@@ -128,8 +143,8 @@ test("task: buat, ubah, drag, pindah dengan keyboard, filter, hapus", async ({ p
   const lane = (name: string) => page.getByRole("region", { name, exact: true });
   const card = (name: string) => page.getByRole("button", { name, exact: true });
   await login(page, email("owner"), PASSWORD);
-  await page.getByRole("link", { name: "Project", exact: true }).click();
-  await page.getByRole("link", { name: new RegExp(`${PREFIX} Rilis`) }).click();
+  await openProjects(page);
+  await openProject(page, `${PREFIX} Rilis`);
 
   for (const title of ["Tulis changelog", "Siapkan rilis"]) {
     await page.getByRole("button", { name: "Buat task" }).click();
@@ -205,8 +220,8 @@ test("task: buat, ubah, drag, pindah dengan keyboard, filter, hapus", async ({ p
 
 test("lampiran: unggah, buka sesuai akses, hapus", async ({ page, browser }) => {
   await login(page, email("owner"), PASSWORD);
-  await page.getByRole("link", { name: "Project", exact: true }).click();
-  await page.getByRole("link", { name: new RegExp(`${PREFIX} Rilis`) }).click();
+  await openProjects(page);
+  await openProject(page, `${PREFIX} Rilis`);
   await page.getByRole("button", { name: "Tulis changelog", exact: true }).click();
   const detail = page.getByRole("dialog", { name: "Detail task" });
   const pdf = Buffer.from("%PDF-1.4\n%%EOF");
