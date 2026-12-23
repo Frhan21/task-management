@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { AppError } from "@/server/errors";
 
@@ -17,6 +18,8 @@ export function apiSuccess<T>(data: T, status = 200) {
 }
 
 export function apiFailure(error: unknown) {
+  // Sinyal internal Next (mis. prerender selesai) bukan kegagalan API.
+  unstable_rethrow(error);
   if (error instanceof AppError) {
     return NextResponse.json<ApiEnvelope<never>>(
       {

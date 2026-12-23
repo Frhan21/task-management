@@ -60,6 +60,7 @@ describe("project authorization (integrasi DB)", () => {
       description: "Integrasi otorisasi",
     });
     projectId = created.id;
+    expect(created).toMatchObject({ memberCount: 1, taskCount: 0 });
     expect((await findMembership(projectId, owner.id))?.role).toBe("OWNER");
 
     expect((await listProjects(owner)).some((project) => project.id === projectId)).toBe(true);
@@ -69,7 +70,11 @@ describe("project authorization (integrasi DB)", () => {
     await addMember(owner, projectId, { email: outsiderEmail });
     expect((await getProject(outsider, projectId)).members).toHaveLength(2);
 
+    const task = await prisma.task.create({
+      data: { projectId, title: "Task test", createdBy: owner.id, assigneeId: outsider.id },
+    });
     await removeMember(owner, projectId, outsider.id);
+    expect((await prisma.task.findUniqueOrThrow({ where: { id: task.id } })).assigneeId).toBeNull();
     await expect(getProject(outsider, projectId)).rejects.toMatchObject({ status: 403 });
     await expect(removeMember(owner, projectId, owner.id)).rejects.toMatchObject({ status: 403 });
 

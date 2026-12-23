@@ -20,6 +20,7 @@
     "commit": "cz"
   },
   "dependencies": {
+    "@dnd-kit/core": "6.3.1",
     "@hookform/resolvers": "^7.0.24",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
@@ -28,6 +29,7 @@
     "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
+    "cloudinary": "^2.12.0",
     "cn": "^0.5.2",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",

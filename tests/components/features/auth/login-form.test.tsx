@@ -43,6 +43,11 @@ describe("LoginForm", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/projects/abc"));
   });
 
+  it("petunjuk akun yang sudah ditautkan selalu tampil", () => {
+    render(<LoginForm callbackUrl="/dashboard" onSwitch={() => {}} />);
+    expect(screen.getByLabelText("Password")).toHaveAccessibleDescription(/Google atau GitHub/);
+  });
+
   it("menampilkan pesan generik saat kredensial ditolak", async () => {
     signIn.mockResolvedValue({ error: "CredentialsSignin" });
     render(<LoginForm callbackUrl="/dashboard" onSwitch={() => {}} />);

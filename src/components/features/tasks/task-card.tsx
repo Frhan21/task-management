@@ -1,15 +1,23 @@
-import { CheckCircle2, Circle, MessageSquare, Paperclip } from "lucide-react";
+import type { ReactNode, Ref } from "react";
+import { CheckCircle2, Circle, MessageSquare, Paperclip, UserRound } from "lucide-react";
 
-// Kartu contoh: judul di atas, penanggung jawab dan tenggat di tengah,
+// Kartu task: judul di atas, penanggung jawab dan tenggat di tengah,
 // lalu lampiran dan prioritas di bagian bawah.
 export type TaskCardProps = {
   title: string;
   due: string;
-  assignee: string;
+  /** Inisial penanggung jawab; null bila belum ditugaskan. */
+  assignee: string | null;
+  assigneeName?: string;
   priority: "LOW" | "MEDIUM" | "HIGH";
   done?: boolean;
   comments?: number;
   attachments?: number;
+  /** Membuat seluruh kartu bisa diklik lewat judulnya. */
+  onOpen?: () => void;
+  openRef?: Ref<HTMLButtonElement>;
+  /** Kontrol di bawah kartu. */
+  actions?: ReactNode;
 };
 
 const PRIORITY_TONES = {
@@ -22,22 +30,44 @@ export function TaskCard({
   title,
   due,
   assignee,
+  assigneeName,
   priority,
   done = false,
   comments,
   attachments,
+  onOpen,
+  openRef,
+  actions,
 }: TaskCardProps) {
   const StatusIcon = done ? CheckCircle2 : Circle;
 
   return (
-    <div className="card-deal flex min-w-0 flex-col rounded-lg bg-card p-2.5 text-card-foreground">
+    <div className="card-deal relative flex min-w-0 flex-col rounded-lg bg-card p-2.5 text-card-foreground">
       <p className="line-clamp-2 min-h-[2lh] font-heading text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
-        {title}
+        {onOpen ? (
+          <button
+            ref={openRef}
+            type="button"
+            onClick={onOpen}
+            className="text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
+            {title}
+          </button>
+        ) : (
+          title
+        )}
       </p>
 
       <div className="mt-2.5 flex min-w-0 items-center gap-1.5">
         <span className="grid size-5 shrink-0 place-items-center rounded-full bg-secondary text-[0.6875rem] font-semibold text-secondary-foreground">
-          {assignee}
+          <span aria-hidden={assigneeName || !assignee ? true : undefined}>
+            {assignee ?? <UserRound className="size-3" />}
+          </span>
+          {assigneeName || !assignee ? (
+            <span className="sr-only">
+              {assigneeName ? `Penanggung jawab: ${assigneeName}` : "Belum ada penanggung jawab"}
+            </span>
+          ) : null}
         </span>
         <span className="min-w-0 flex-1 text-xs leading-tight [overflow-wrap:anywhere] text-muted-foreground">
           {due}
@@ -69,6 +99,12 @@ export function TaskCard({
           {priority}
         </span>
       </div>
+
+      {actions ? (
+        <div className="relative z-10 -mx-1.5 mt-2 -mb-1.5 flex items-center justify-between border-t pt-1">
+          {actions}
+        </div>
+      ) : null}
     </div>
   );
 }

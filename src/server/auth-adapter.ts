@@ -1,6 +1,6 @@
 import type { Adapter, AdapterUser } from "next-auth/adapters";
 import { prisma } from "@/server/db";
-import { createOAuthUser } from "@/server/services/oauth-service";
+import { createOAuthUser, linkOAuthAccount } from "@/server/services/oauth-service";
 
 // Adapter kustom menggantikan @auth/prisma-adapter: skema kita tidak punya
 // model Session/VerificationToken, User wajib roleId + username (tanpa
@@ -36,14 +36,12 @@ export function appPrismaAdapter(): Adapter {
     // Keputusan: token akses/refresh/id provider TIDAK disimpan — v1 tidak
     // memanggil API provider atas nama user, jadi tidak ada token sensitif di DB.
     async linkAccount({ userId, type, provider, providerAccountId, scope }) {
-      await prisma.account.create({
-        data: {
-          userId,
-          type: type ?? "oauth",
-          provider,
-          providerAccountId,
-          scope: scope ?? null,
-        },
+      await linkOAuthAccount({
+        userId,
+        type: type ?? "oauth",
+        provider,
+        providerAccountId,
+        scope: scope ?? null,
       });
     },
   };

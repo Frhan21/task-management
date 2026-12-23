@@ -62,6 +62,15 @@ export async function rotateRefreshToken(userId: string, raw: string): Promise<I
   return persistRefreshToken(userId);
 }
 
+// Cek tanpa efek samping untuk pembacaan sesi di luar proxy. Token yang baru dirotasi proxy
+// pada request yang sama masih diterima selama grace.
+export async function isRefreshTokenUsable(userId: string, raw: string): Promise<boolean> {
+  const now = Date.now();
+  const stored = await prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(raw) } });
+  if (!stored || stored.userId !== userId || stored.expiresAt.getTime() <= now) return false;
+  return !stored.revokedAt || now - stored.revokedAt.getTime() <= ROTATION_GRACE_MS;
+}
+
 export async function revokeRefreshToken(raw: string) {
   await prisma.refreshToken.updateMany({
     where: { tokenHash: hashToken(raw), revokedAt: null },

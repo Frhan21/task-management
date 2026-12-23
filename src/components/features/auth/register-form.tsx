@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FormField } from "@/components/features/auth/form-field";
+import { FormField } from "@/components/shared/form-field";
 import { AuthFormFrame } from "@/components/features/auth/auth-form-frame";
 import { apiPost } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";

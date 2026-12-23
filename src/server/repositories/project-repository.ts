@@ -1,7 +1,8 @@
 import { prisma } from "@/server/db";
 
-const projectOwnerInclude = {
+const projectSummaryInclude = {
   owner: { select: { id: true, name: true, username: true, avatarUrl: true } },
+  _count: { select: { members: true, tasks: true } },
 } as const;
 
 export async function findProjectById(id: string) {
@@ -10,7 +11,7 @@ export async function findProjectById(id: string) {
 
 export async function listAllProjects() {
   return prisma.project.findMany({
-    include: projectOwnerInclude,
+    include: projectSummaryInclude,
     orderBy: { createdAt: "desc" },
   });
 }
@@ -18,7 +19,7 @@ export async function listAllProjects() {
 export async function listProjectsForUser(userId: string) {
   return prisma.project.findMany({
     where: { members: { some: { userId } } },
-    include: projectOwnerInclude,
+    include: projectSummaryInclude,
     orderBy: { createdAt: "desc" },
   });
 }
@@ -27,7 +28,7 @@ export async function findProjectWithDetails(id: string) {
   return prisma.project.findUnique({
     where: { id },
     include: {
-      owner: { select: { id: true, name: true, username: true, avatarUrl: true } },
+      ...projectSummaryInclude,
       members: {
         orderBy: { joinedAt: "asc" },
         include: {
@@ -36,7 +37,6 @@ export async function findProjectWithDetails(id: string) {
           },
         },
       },
-      tasks: { orderBy: [{ status: "asc" }, { sortOrder: "asc" }] },
     },
   });
 }
@@ -46,19 +46,14 @@ export async function createProjectWithOwner(input: {
   description?: string | null;
   ownerId: string;
 }) {
-  return prisma.$transaction(async (tx) => {
-    const project = await tx.project.create({
-      data: {
-        name: input.name,
-        description: input.description ?? null,
-        ownerId: input.ownerId,
-      },
-      include: projectOwnerInclude,
-    });
-    await tx.projectMember.create({
-      data: { projectId: project.id, userId: input.ownerId, role: "OWNER" },
-    });
-    return project;
+  return prisma.project.create({
+    data: {
+      name: input.name,
+      description: input.description ?? null,
+      ownerId: input.ownerId,
+      members: { create: { userId: input.ownerId, role: "OWNER" } },
+    },
+    include: projectSummaryInclude,
   });
 }
 
@@ -66,12 +61,12 @@ export async function updateProject(
   id: string,
   input: { name?: string; description?: string | null },
 ) {
-  return prisma.project.update({ where: { id }, data: input, include: projectOwnerInclude });
+  return prisma.project.update({ where: { id }, data: input, include: projectSummaryInclude });
 }
 
 export async function deleteProject(id: string) {
   return prisma.project.delete({ where: { id } });
 }
 
-export type ProjectWithOwner = Awaited<ReturnType<typeof listAllProjects>>[number];
+export type ProjectSummary = Awaited<ReturnType<typeof listAllProjects>>[number];
 export type ProjectWithDetails = NonNullable<Awaited<ReturnType<typeof findProjectWithDetails>>>;

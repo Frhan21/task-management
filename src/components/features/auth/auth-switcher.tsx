@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LoginForm } from "@/components/features/auth/login-form";
 import { RegisterForm } from "@/components/features/auth/register-form";
+import { safeCallbackUrl } from "@/lib/utils/safe-callback-url";
 
 export type AuthMode = "login" | "register";
 type Direction = "forward" | "back";
@@ -13,9 +14,8 @@ function readAuthParams() {
     return { callbackUrl: "/dashboard", oauthError: null as string | null };
   }
   const params = new URLSearchParams(window.location.search);
-  const raw = params.get("callbackUrl");
   return {
-    callbackUrl: raw && raw.startsWith("/") ? raw : "/dashboard",
+    callbackUrl: safeCallbackUrl(params.get("callbackUrl"), window.location.origin),
     // Auth.js me-redirect ke /login?error=<kode> saat alur OAuth gagal.
     oauthError: params.get("error"),
   };

@@ -1,4 +1,5 @@
 import { ForbiddenError, NotFoundError } from "@/server/errors";
+import { assertUuid } from "@/server/ids";
 import { findProjectById } from "@/server/repositories/project-repository";
 import { findMembership } from "@/server/repositories/project-member-repository";
 import type { Actor } from "@/server/session";
@@ -12,6 +13,7 @@ export async function assertProjectAccess(
   projectId: string,
   options: { ownerOrAdmin?: boolean } = {},
 ) {
+  assertUuid(projectId, "Project tidak ditemukan.");
   const project = await findProjectById(projectId);
   if (!project) throw new NotFoundError("Project tidak ditemukan.");
 

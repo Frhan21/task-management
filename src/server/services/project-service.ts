@@ -5,6 +5,7 @@ import type {
 } from "@/lib/validation/project";
 import { toProjectDetailDto, toProjectDto, toProjectMemberDto } from "@/server/dto/project-dto";
 import { ConflictError, ForbiddenError, NotFoundError } from "@/server/errors";
+import { assertUuid } from "@/server/ids";
 import {
   addProjectMember,
   findMembership,
@@ -36,10 +37,17 @@ export async function listProjects(actor: Actor) {
 }
 
 export async function getProject(actor: Actor, projectId: string) {
-  await assertProjectAccess(actor, projectId);
-  const project = await findProjectWithDetails(projectId);
+  assertUuid(projectId, "Project tidak ditemukan.");
+  // Paralel demi latensi; hasilnya hanya keluar bila pemeriksaan akses lolos.
+  const [, project] = await Promise.all([
+    assertProjectAccess(actor, projectId),
+    findProjectWithDetails(projectId),
+  ]);
   if (!project) throw new NotFoundError("Project tidak ditemukan.");
-  return toProjectDetailDto(project);
+  const canManage =
+    actor.permissions.has("project:manage") ||
+    project.members.some(({ userId, role }) => userId === actor.id && role === "OWNER");
+  return toProjectDetailDto(project, canManage);
 }
 
 export async function updateProject(actor: Actor, projectId: string, input: UpdateProjectInput) {
@@ -84,6 +92,7 @@ export async function addMember(actor: Actor, projectId: string, input: AddMembe
 
 export async function removeMember(actor: Actor, projectId: string, userId: string) {
   await assertProjectAccess(actor, projectId, { ownerOrAdmin: true });
+  assertUuid(userId, "Anggota project tidak ditemukan.");
 
   const membership = await findMembership(projectId, userId);
   if (!membership) throw new NotFoundError("Anggota project tidak ditemukan.");

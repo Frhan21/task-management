@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { TaskCard } from "@/components/features/auth/task-card";
+import { TaskCard } from "@/components/features/tasks/task-card";
 
 describe("TaskCard", () => {
   it("merender judul, due, assignee, dan badge prioritas", () => {

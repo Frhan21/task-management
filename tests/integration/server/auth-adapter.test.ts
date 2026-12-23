@@ -3,7 +3,13 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Adapter } from "next-auth/adapters";
 import { appPrismaAdapter } from "@/server/auth-adapter";
-import { deleteUsersByEmailPrefix } from "@/server/repositories/user-repository";
+import { deleteUsersByEmailPrefix, findRoleByName } from "@/server/repositories/user-repository";
+import { authorizeCredentials, hashPassword } from "@/server/services/auth-service";
+import {
+  isRefreshTokenUsable,
+  issueRefreshToken,
+  rotateRefreshToken,
+} from "@/server/services/refresh-token-service";
 import { prisma } from "@/server/db";
 
 const RUN = Date.now().toString(36);
@@ -91,5 +97,41 @@ describe("appPrismaAdapter", () => {
         scope: "read:user user:email",
       }),
     ).rejects.toMatchObject({ code: "P2002" });
+  });
+});
+
+describe("linkAccount ke akun password", () => {
+  const email = `test_adapter_${RUN}_pw@integration.test`;
+  const link = (userId: string, provider: string, providerAccountId: string) =>
+    adapter.linkAccount({ userId, type: "oauth", provider, providerAccountId, scope: "" });
+
+  it("gagal → password dan sesi tetap; berhasil → keduanya hilang dan sesi baru aman", async () => {
+    const role = await findRoleByName("Member");
+    const user = await prisma.user.create({
+      data: {
+        email,
+        username: `test_adapter_${RUN}_pw`,
+        name: "Pendaftar Pertama",
+        passwordHash: await hashPassword("Rahasia123"),
+        roleId: role!.id,
+      },
+    });
+    const old = await issueRefreshToken(user.id);
+    const credentials = { email, password: "Rahasia123" };
+
+    // Akun provider ini sudah milik user dari test di atas.
+    await expect(link(user.id, "github", "gh-12345")).rejects.toMatchObject({ code: "P2002" });
+    await expect(authorizeCredentials(credentials)).resolves.toMatchObject({ id: user.id });
+    expect(await isRefreshTokenUsable(user.id, old.raw)).toBe(true);
+
+    await link(user.id, "google", `gg-${RUN}`);
+    await expect(authorizeCredentials(credentials)).rejects.toMatchObject({ status: 401 });
+
+    const fresh = await issueRefreshToken(user.id);
+    await expect(rotateRefreshToken(user.id, old.raw)).rejects.toMatchObject({ status: 401 });
+    expect(await isRefreshTokenUsable(user.id, fresh.raw)).toBe(true);
+
+    await link(user.id, "github", `gh-${RUN}-2`);
+    expect(await isRefreshTokenUsable(user.id, fresh.raw)).toBe(true);
   });
 });

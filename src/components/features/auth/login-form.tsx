@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FormField } from "@/components/features/auth/form-field";
+import { FormField } from "@/components/shared/form-field";
 import { AuthFormFrame } from "@/components/features/auth/auth-form-frame";
 import { loginSchema, type LoginInput } from "@/lib/validation/auth";
 
@@ -81,14 +81,19 @@ export function LoginForm({
           />
         </FormField>
 
-        <FormField id="password" label="Password" error={errors.password?.message}>
+        <FormField
+          id="password"
+          label="Password"
+          error={errors.password?.message}
+          hint="Pernah masuk dengan Google atau GitHub? Pakai tombolnya di bawah; password lama tidak berlaku lagi."
+        >
           <Input
             id="password"
             type="password"
             autoComplete="current-password"
             placeholder="Minimal 8 karakter"
             aria-invalid={Boolean(errors.password)}
-            aria-describedby={errors.password ? "password-error" : undefined}
+            aria-describedby={errors.password ? "password-error" : "password-hint"}
             {...register("password")}
           />
         </FormField>

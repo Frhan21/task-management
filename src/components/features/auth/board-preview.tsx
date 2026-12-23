@@ -1,10 +1,10 @@
-import { TaskCard } from "@/components/features/auth/task-card";
+import { TaskCard } from "@/components/features/tasks/task-card";
+import { TASK_STATUSES } from "@/lib/task-status";
 
 // Data contoh untuk memperlihatkan susunan papan, tanpa kontrol interaktif.
-const COLUMNS = [
+const EXAMPLES = [
   {
-    status: "To Do",
-    tone: "bg-status-todo text-status-todo-ink",
+    status: "TODO",
     cards: [
       {
         title: "Rancang layout board",
@@ -17,8 +17,7 @@ const COLUMNS = [
     ],
   },
   {
-    status: "In Progress",
-    tone: "bg-status-progress text-status-progress-ink",
+    status: "IN_PROGRESS",
     cards: [
       {
         title: "Bangun form task",
@@ -38,8 +37,7 @@ const COLUMNS = [
     ],
   },
   {
-    status: "In Review",
-    tone: "bg-status-review text-status-review-ink",
+    status: "IN_REVIEW",
     cards: [
       {
         title: "Ringkasan dashboard",
@@ -52,8 +50,7 @@ const COLUMNS = [
     ],
   },
   {
-    status: "Done",
-    tone: "bg-status-done text-status-done-ink",
+    status: "DONE",
     cards: [
       {
         title: "Setup database & migrasi",
@@ -68,6 +65,11 @@ const COLUMNS = [
   },
 ];
 
+const COLUMNS = TASK_STATUSES.map((status) => ({
+  ...status,
+  cards: EXAMPLES.find((example) => example.status === status.value)?.cards ?? [],
+}));
+
 export function BoardPreview() {
   return (
     <figure className="@container w-full min-w-0">
@@ -77,7 +79,7 @@ export function BoardPreview() {
       <div className="grid grid-cols-2 items-start gap-2 @min-[36rem]:grid-cols-4">
         {COLUMNS.map((column, index) => (
           <section
-            key={column.status}
+            key={column.value}
             aria-labelledby={`preview-lane-${index}`}
             className={`plate-deal min-w-0 rounded-xl p-2 ${column.tone}`}
             style={{ animationDelay: `${index * 70}ms` }}
@@ -87,10 +89,10 @@ export function BoardPreview() {
                 {column.cards.length}
               </span>
               <h3 id={`preview-lane-${index}`} className="text-xs leading-tight font-semibold">
-                {column.status}
+                {column.label}
               </h3>
             </header>
-            <ul className="flex flex-col gap-2" aria-label={column.status}>
+            <ul className="flex flex-col gap-2" aria-label={column.label}>
               {column.cards.map((card) => (
                 <li key={card.title} className="min-w-0">
                   <TaskCard {...card} />

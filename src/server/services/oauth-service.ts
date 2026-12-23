@@ -33,6 +33,27 @@ function uniqueTarget(error: { meta?: unknown }) {
   return JSON.stringify(error.meta ?? "");
 }
 
+// Email saat mendaftar tidak diverifikasi, jadi password bisa dibuat orang yang bukan pemilik email.
+// Provider sudah memverifikasinya: begitu ditautkan, password dan semua sesi lama tidak berlaku.
+export async function linkOAuthAccount(account: {
+  userId: string;
+  type: string;
+  provider: string;
+  providerAccountId: string;
+  scope: string | null;
+}) {
+  await prisma.$transaction(async (tx) => {
+    await tx.account.create({ data: account });
+    const { count } = await tx.user.updateMany({
+      where: { id: account.userId, passwordHash: { not: null } },
+      data: { passwordHash: null },
+    });
+    // Dihapus, bukan direvoke: token revoked yang dipakai lagi dianggap replay dan mencabut semua
+    // sesi, sehingga perangkat lama bisa mengeluarkan pemilik yang sah.
+    if (count > 0) await tx.refreshToken.deleteMany({ where: { userId: account.userId } });
+  });
+}
+
 export async function createOAuthUser(input: {
   name?: string | null;
   email?: string | null;

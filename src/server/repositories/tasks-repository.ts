@@ -1,38 +1,76 @@
 import type { TaskStatus } from "@/generated/prisma/client";
-import { prisma } from "../db";
+import { UNASSIGNED, type CreateTaskInput, type TaskFilters } from "@/lib/validation/task";
+import { prisma } from "@/server/db";
 
-export async function getAllTask() {
-  return prisma.task.findMany();
+// Kolom `date` diterima Prisma sebagai Date; string tanggal saja dibaca sebagai tengah malam UTC.
+function toRow<T extends Partial<CreateTaskInput>>({ dueDate, ...rest }: T) {
+  return { ...rest, dueDate: dueDate ? new Date(dueDate) : dueDate };
 }
 
-export async function findTaskbyId(id: string) {
+// Di LIKE, % dan _ adalah wildcard dan Prisma tidak meng-escape-nya.
+function escapeLike(text: string) {
+  return text.replace(/[\\%_]/g, "\\$&");
+}
+
+export async function listProjectTasks(projectId: string, filters: TaskFilters = {}) {
+  const contains = filters.q
+    ? { contains: escapeLike(filters.q), mode: "insensitive" as const }
+    : null;
+  return prisma.task.findMany({
+    where: {
+      projectId,
+      status: filters.status,
+      priority: filters.priority,
+      assigneeId: filters.assigneeId === UNASSIGNED ? null : filters.assigneeId,
+      ...(contains ? { OR: [{ title: contains }, { description: contains }] } : {}),
+    },
+    orderBy: [{ status: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+}
+
+export async function findTaskById(id: string) {
   return prisma.task.findUnique({ where: { id } });
 }
 
-export async function createTask(input: {
-  projectId: string;
-  createdBy: string;
-  assigneeId: string;
-  title: string;
-  description: string;
-  status: TaskStatus;
-  dueDate: string;
-}) {
-  return prisma.task.create({ data: input });
+async function nextSortOrder(projectId: string, status: TaskStatus) {
+  const { _max } = await prisma.task.aggregate({
+    where: { projectId, status },
+    _max: { sortOrder: true },
+  });
+  return (_max.sortOrder ?? -1) + 1;
 }
 
-export async function updateTask(
-  id: string,
-  input: {
-    title?: string;
-    description?: string;
-    status?: TaskStatus;
-    dueDate?: string;
-  },
+export async function createTask(projectId: string, createdBy: string, input: CreateTaskInput) {
+  return prisma.task.create({
+    data: {
+      ...toRow(input),
+      projectId,
+      createdBy,
+      sortOrder: await nextSortOrder(projectId, "TODO"),
+    },
+  });
+}
+
+/** null bila task sudah dihapus. */
+export async function updateTask(id: string, input: Partial<CreateTaskInput>) {
+  const [task] = await prisma.task.updateManyAndReturn({ where: { id }, data: toRow(input) });
+  return task ?? null;
+}
+
+/** null bila status task bukan lagi `from`, jadi dua perpindahan bersamaan tidak saling menimpa. */
+export async function moveTask(
+  { id, projectId }: { id: string; projectId: string },
+  from: TaskStatus,
+  to: TaskStatus,
 ) {
-  return prisma.task.update({ where: { id }, data: input });
+  const [task] = await prisma.task.updateManyAndReturn({
+    where: { id, status: from },
+    data: { status: to, sortOrder: await nextSortOrder(projectId, to) },
+  });
+  return task ?? null;
 }
 
 export async function deleteTask(id: string) {
-  return prisma.task.delete({ where: { id } });
+  const { count } = await prisma.task.deleteMany({ where: { id } });
+  return count > 0;
 }

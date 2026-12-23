@@ -117,11 +117,11 @@ Font dimuat via `next/font` (self-hosted, bukan CDN runtime). Body maksimum 70ch
 - Opsi Google dan GitHub diletakkan setelah tombol utama dan pemisah "atau".
   Keduanya tetap dinonaktifkan dengan keterangan "Segera hadir" sampai P3.
 
-### 5.2 App (P5 — belum dikerjakan)
+### 5.2 App (selesai)
 
 ```
 ┌────────────┬──────────────────────────────────────────────┐
-│ Sidebar    │ Topbar (search, breadcrumbs, user menu)       │
+│ Sidebar    │ Topbar (sapaan, tema, menu profil)            │
 │ 240px      ├──────────────────────────────────────────────┤
 │ (panel     │ Konten / Board kanban (4 kolom)               │
 │  tinta)    │                                               │
@@ -129,7 +129,14 @@ Font dimuat via `next/font` (self-hosted, bukan CDN runtime). Body maksimum 70ch
 ```
 
 - Sidebar 240px fixed, latar panel tinta; konten margin-left 240px.
-- <1024px sidebar jadi drawer; <768px topbar ringkas, board scroll horizontal (min 280px).
+- <1024px sidebar jadi drawer dan lajur board minimal 280px; ≥1024px minimal 240px. Board scroll
+  horizontal bila tidak muat.
+- Topbar hanya memuat kontrol yang berfungsi. Search ditambahkan di P9.
+- Kartu papan: seluruh kartu membuka detail; di bawahnya ← / Pindahkan / → dengan target 40px.
+  Drag untuk mouse (jarak 6px) dan sentuh (tahan 200ms); keyboard memakai tombol dan menu.
+- Saat drag, lajur terlarang diredupkan **dan** bertuliskan "Tidak bisa ke sini"; lajur tujuan yang
+  sah diberi ring.
+- Filter memakai `NativeSelect` bergaya garis bawah yang sama dengan `Input`.
 
 ## 6. Komponen
 

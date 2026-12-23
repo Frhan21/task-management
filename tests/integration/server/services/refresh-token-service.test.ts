@@ -6,6 +6,7 @@ import { prisma } from "@/server/db";
 import { deleteUsersByEmailPrefix, findRoleByName } from "@/server/repositories/user-repository";
 import {
   hashToken,
+  isRefreshTokenUsable,
   issueRefreshToken,
   revokeRefreshToken,
   rotateRefreshToken,
@@ -111,6 +112,24 @@ describe("rotateRefreshToken", () => {
       data: { expiresAt: new Date(Date.now() - 1000) },
     });
     await expect(rotateRefreshToken(userId, expired.raw)).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe("isRefreshTokenUsable", () => {
+  it("menerima token aktif dan token dalam grace; menolak selebihnya tanpa mencabut", async () => {
+    const first = await issueRefreshToken(userId);
+    expect(await isRefreshTokenUsable(userId, first.raw)).toBe(true);
+    expect(await isRefreshTokenUsable("user-lain", first.raw)).toBe(false);
+    expect(await isRefreshTokenUsable(userId, "token-tidak-ada")).toBe(false);
+
+    const second = await rotateRefreshToken(userId, first.raw);
+    expect(await isRefreshTokenUsable(userId, first.raw)).toBe(true);
+    await prisma.refreshToken.updateMany({
+      where: { tokenHash: hashToken(first.raw) },
+      data: { revokedAt: new Date(Date.now() - 60_000) },
+    });
+    expect(await isRefreshTokenUsable(userId, first.raw)).toBe(false);
+    expect(await isRefreshTokenUsable(userId, second!.raw)).toBe(true);
   });
 });
 

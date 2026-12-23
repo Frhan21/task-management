@@ -1,9 +1,5 @@
-import type { TaskPriority, TaskStatus } from "@/generated/prisma/client";
 import type { ProjectMemberWithUser } from "@/server/repositories/project-member-repository";
-import type {
-  ProjectWithDetails,
-  ProjectWithOwner,
-} from "@/server/repositories/project-repository";
+import type { ProjectSummary, ProjectWithDetails } from "@/server/repositories/project-repository";
 
 export type ProjectDTO = {
   id: string;
@@ -16,6 +12,8 @@ export type ProjectDTO = {
     username: string;
     avatarUrl: string | null;
   };
+  memberCount: number;
+  taskCount: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -34,32 +32,21 @@ export type ProjectMemberDTO = {
   };
 };
 
-export type ProjectTaskDTO = {
-  id: string;
-  title: string;
-  description: string | null;
-  status: TaskStatus;
-  priority: TaskPriority;
-  dueDate: string | null;
-  sortOrder: number;
-  createdBy: string;
-  assigneeId: string | null;
-  createdAt: string;
-  updatedAt: string;
-};
-
 export type ProjectDetailDTO = ProjectDTO & {
+  // Dihitung server agar UI tidak menebak hak akses; service tetap memeriksa ulang.
+  canManage: boolean;
   members: ProjectMemberDTO[];
-  tasks: ProjectTaskDTO[];
 };
 
-export function toProjectDto(project: ProjectWithOwner): ProjectDTO {
+export function toProjectDto(project: ProjectSummary): ProjectDTO {
   return {
     id: project.id,
     ownerId: project.ownerId,
     name: project.name,
     description: project.description,
     owner: project.owner,
+    memberCount: project._count.members,
+    taskCount: project._count.tasks,
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),
   };
@@ -75,22 +62,13 @@ export function toProjectMemberDto(member: ProjectMemberWithUser): ProjectMember
   };
 }
 
-export function toProjectDetailDto(project: ProjectWithDetails): ProjectDetailDTO {
+export function toProjectDetailDto(
+  project: ProjectWithDetails,
+  canManage: boolean,
+): ProjectDetailDTO {
   return {
     ...toProjectDto(project),
+    canManage,
     members: project.members.map(toProjectMemberDto),
-    tasks: project.tasks.map((task) => ({
-      id: task.id,
-      title: task.title,
-      description: task.description,
-      status: task.status,
-      priority: task.priority,
-      dueDate: task.dueDate?.toISOString() ?? null,
-      sortOrder: task.sortOrder,
-      createdBy: task.createdBy,
-      assigneeId: task.assigneeId,
-      createdAt: task.createdAt.toISOString(),
-      updatedAt: task.updatedAt.toISOString(),
-    })),
   };
 }

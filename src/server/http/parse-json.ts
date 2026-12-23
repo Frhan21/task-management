@@ -9,8 +9,15 @@ export async function parseJson<T>(request: Request, schema: ZodType<T>): Promis
     if (error instanceof SyntaxError) throw new ValidationError("Body harus berupa JSON valid.");
     throw error;
   }
+  return parseOrThrow(body, schema);
+}
 
-  const parsed = schema.safeParse(body);
+export function parseQuery<T>(request: Request, schema: ZodType<T>): T {
+  return parseOrThrow(Object.fromEntries(new URL(request.url).searchParams), schema);
+}
+
+function parseOrThrow<T>(input: unknown, schema: ZodType<T>): T {
+  const parsed = schema.safeParse(input);
   if (!parsed.success) {
     const fields: Record<string, string> = {};
     for (const issue of parsed.error.issues) {

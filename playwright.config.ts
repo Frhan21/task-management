@@ -1,4 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { config } from "dotenv";
+
+// Akun demo E2E memakai SEED_DEMO_PASSWORD yang sama dengan prisma/seed.ts.
+config({ path: ".env.local", quiet: true });
 
 export default defineConfig({
   testDir: "./e2e",
@@ -12,6 +16,9 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
+  // DB develop ada di Neon: login melewati beberapa query jarak jauh.
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   use: {
     baseURL: "http://localhost:3000",
     trace: "on-first-retry",

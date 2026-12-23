@@ -1,5 +1,6 @@
 import axios from "axios";
 import { toApiError, unwrapEnvelope, type ApiEnvelope } from "@/lib/api/errors";
+import { trackRequest } from "@/lib/api/in-flight";
 
 // Fetcher client-side: baseURL relatif, cookie sesi (httpOnly) dikirim browser
 // secara otomatis. Dipakai TanStack Query di fase berikutnya.
@@ -15,18 +16,15 @@ apiClient.interceptors.response.use(
 );
 
 async function request<T>(
-  method: "get" | "post",
+  method: "get" | "post" | "patch" | "delete",
   url: string,
   body?: unknown,
   params?: object,
 ): Promise<T> {
   try {
-    const response = await apiClient.request<ApiEnvelope<T>>({
-      method,
-      url,
-      data: body,
-      params,
-    });
+    const response = await trackRequest(
+      apiClient.request<ApiEnvelope<T>>({ method, url, data: body, params }),
+    );
     return unwrapEnvelope(response.data);
   } catch (error) {
     throw toApiError(error);
@@ -39,4 +37,12 @@ export function apiGet<T>(url: string, params?: object): Promise<T> {
 
 export function apiPost<T>(url: string, body?: unknown): Promise<T> {
   return request("post", url, body);
+}
+
+export function apiPatch<T>(url: string, body: unknown): Promise<T> {
+  return request("patch", url, body);
+}
+
+export function apiDelete<T>(url: string): Promise<T> {
+  return request("delete", url);
 }

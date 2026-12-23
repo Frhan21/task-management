@@ -72,7 +72,7 @@ test("form email tampil sebelum opsi OAuth pada viewport sempit", async ({ page 
     const provider = page.getByRole("button", { name: "Lanjut dengan Google" });
     await expect(page.locator("aside")).toBeHidden();
     await expect(submit).toBeInViewport({ ratio: 1 });
-    await expect(provider).toBeDisabled();
+    await expect(provider).toBeEnabled();
     const submitBox = await submit.boundingBox();
     const providerBox = await provider.boundingBox();
     expect(providerBox!.y).toBeGreaterThanOrEqual(submitBox!.y + submitBox!.height);

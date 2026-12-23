@@ -17,8 +17,16 @@ export async function addProjectMember(projectId: string, userId: string) {
   });
 }
 
+// Assignee harus anggota project (DOMAIN §2.4), jadi task-nya ikut dilepas.
 export async function removeProjectMember(projectId: string, userId: string) {
-  return prisma.projectMember.delete({ where: { projectId_userId: { projectId, userId } } });
+  const [, member] = await prisma.$transaction([
+    prisma.task.updateMany({
+      where: { projectId, assigneeId: userId },
+      data: { assigneeId: null },
+    }),
+    prisma.projectMember.delete({ where: { projectId_userId: { projectId, userId } } }),
+  ]);
+  return member;
 }
 
 export type ProjectMemberWithUser = Awaited<ReturnType<typeof addProjectMember>>;
